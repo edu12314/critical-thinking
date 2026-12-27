@@ -384,7 +384,7 @@
             return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
           }).join('')+
           (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
-          (solOf(q)?'<button class="solbtn">اشرحلي الحل</button><div class="sol" hidden>'+solHTML(solOf(q))+'</div>':'')+
+          (solOf(q)?'<button class="solbtn">اشرحلي الحل</button><div class="sol" hidden>'+solHTML(solOf(q),q)+'</div>':'')+
         '</div>';
       }).join('');
     }
@@ -427,13 +427,18 @@
     var S = C.solutions || {};
     return S[idx] || S[String(idx)] || null;
   }
-  function solHTML(sol){
+  function solHTML(sol,q){
     if(!sol) return '';
+    var term='';
+    if(q && q.opts && typeof q.a==='number'){
+      var L='ABCDEF'[q.a];
+      term='<div class="solh solterm"><span class="k">الإجابة</span><p><b>'+L+') '+esc(q.opts[q.a])+'</b></p></div>';
+    }
     var wrong = sol.wrong || {};
     var wl = Object.keys(wrong).sort().map(function(k){
       return '<li><b>'+esc(k)+'</b> '+esc(wrong[k])+'</li>';
     }).join('');
-    var h = '';
+    var h = term;
     if(sol.mean) h += '<div class="solh"><span class="k">السؤال بيسأل عن</span><p>'+esc(sol.mean)+'</p></div>';
     if(sol.how)  h += '<div class="solh"><span class="k">إزاي تفكر</span><p>'+esc(sol.how)+'</p></div>';
     if(sol.why)  h += '<div class="solh"><span class="k">ليه دي الصح</span><p>'+esc(sol.why)+'</p></div>';
@@ -565,7 +570,7 @@
             return '<button class="'+cls+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
           }).join('')+
           (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
-          (solOf(q)?'<div class="sol open">'+solHTML(solOf(q))+'</div>':'')+
+          (solOf(q)?'<div class="sol open">'+solHTML(solOf(q),q)+'</div>':'')+
           '</div>';
       }).join('');
     }
