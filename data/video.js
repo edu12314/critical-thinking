@@ -1,6 +1,6 @@
 window.COURSE.video = {
  "src": "video/critical-thinking.mp4",
- "poster": "video/poster.jpg",
+ "poster": "assets/video-thumb.png",
  "len": "63 دقيقة",
  "chapters": [
   {
