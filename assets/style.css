@@ -269,3 +269,7 @@ html[data-theme="light"] .chip.on{color:#fff}
 .chips + .chips{margin-bottom:22px}
 
 .chip.num{padding:6px 11px;min-width:34px;text-align:center;font-family:'Inter',sans-serif;font-size:12.5px}
+
+.credit{margin-top:38px;padding-top:20px;border-top:1px solid var(--line);
+  text-align:center;font-size:13.5px;color:var(--fg-3)}
+.credit b{color:var(--fg-2);font-weight:600}
