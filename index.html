@@ -66,7 +66,7 @@ if ('serviceWorker' in navigator) {
     if (!hadController || reloading) return;
     reloading = true;
     var v = document.getElementById('vid');
-    if (v && !v.paused) { v.addEventListener('pause', function(){ location.reload(); }, {once:true}); return; }
+    if (v && v.currentTime > 3) return;   /* never pull a video out from under him */
     location.reload();
   });
   window.addEventListener('load', function(){

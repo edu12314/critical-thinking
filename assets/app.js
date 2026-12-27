@@ -706,11 +706,18 @@
        controls showing -> a tap plays/pauses
        double tap on either side -> 10s back or forward --- */
     var lastTap = 0, tapTimer = null, wasQuiet = false;
-    pl.addEventListener('pointerdown', function(){
+    var downX = 0, downY = 0, downT = 0, moved = false;
+    pl.addEventListener('pointerdown', function(e){
+      downX = e.clientX; downY = e.clientY; downT = Date.now(); moved = false;
       if(pl.classList.contains('quiet')){ wasQuiet = true; wake(); }
     }, true);
+    pl.addEventListener('pointermove', function(e){
+      if(Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10) moved = true;
+    }, true);
+    pl.addEventListener('pointercancel', function(){ moved = true; }, true);
     pl.addEventListener('click', function(e){
       if(e.target.closest('.pl-ctl') || e.target.closest('.pl-big')) return;
+      if(moved || (Date.now() - downT) > 550){ moved = false; return; }
       if(wasQuiet){ wasQuiet = false; return; }
       var r = pl.getBoundingClientRect();
       var x = (e.clientX - r.left) / r.width;
