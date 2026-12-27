@@ -60,8 +60,23 @@
 <script src="assets/app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!hadController || reloading) return;
+    reloading = true;
+    var v = document.getElementById('vid');
+    if (v && !v.paused) { v.addEventListener('pause', function(){ location.reload(); }, {once:true}); return; }
+    location.reload();
+  });
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      /* check for a new build every 10 minutes */
+      setInterval(function(){ reg.update().catch(function(){}); }, 600000);
+      document.addEventListener('visibilitychange', function(){
+        if (!document.hidden) reg.update().catch(function(){});
+      });
+    }).catch(function(){});
   });
 }
 </script>

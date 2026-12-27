@@ -3,6 +3,19 @@
   var root = document.getElementById('app');
   var barT = document.getElementById('barTitle');
   var barB = document.getElementById('barBack');
+  /* ---------- svg icons (no emoji anywhere) ---------- */
+  var ICO = {
+    play:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19.5 12z"/></svg>',
+    pause:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.1"/></svg>',
+    back:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 11.4A8 8 0 1 1 6 17.7"/><path d="M4 5.6v5.9h5.9"/></svg>',
+    fwd:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.8 11.4A8 8 0 1 0 18 17.7"/><path d="M20 5.6v5.9h-5.9"/></svg>',
+    vol:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>',
+    volLow:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/></svg>',
+    mute:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    full:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg>',
+    exitfull:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/></svg>'
+  };
+
   var drawer = document.getElementById('drawer');
   var scrim  = document.getElementById('scrim');
   var drNav  = document.getElementById('drNav');
@@ -49,7 +62,34 @@
            '<span class="n">'+c.id+'</span><span class="t">'+esc(c.ar)+'</span>'+
            (read[c.id]?'<span class="d">&#10003;</span>':'')+'</a>';
     });
+    h += '<div class="dr-sec">التطبيق</div>';
+    h += '<button type="button" class="dr-link dr-upd" id="drUpd"><span class="n">&#8595;</span>'+
+         '<span class="t">حدّث التطبيق</span><span class="d" id="drUpdS"></span></button>';
     drNav.innerHTML = h;
+  }
+
+  /* ---------- app update ---------- */
+  var updating = false;
+  function updState(t){ var el=document.getElementById('drUpdS'); if(el) el.textContent = t||''; }
+  function checkUpdate(manual){
+    if(!('serviceWorker' in navigator)){ if(manual) updState('مش متاح هنا'); return; }
+    var reg = null;
+    if(manual) updState('...');
+    navigator.serviceWorker.getRegistration().then(function(r){
+      reg = r; if(!reg) return;
+      return reg.update();
+    }).then(function(){
+      if(!reg) return;
+      setTimeout(function(){
+        if(reg.waiting || reg.installing){
+          updState('جاري التحديث');
+          if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
+        } else if(manual){
+          updState('أنت على أحدث نسخة');
+          setTimeout(function(){ updState(''); }, 4500);
+        }
+      }, 1400);
+    }).catch(function(){ if(manual) updState(''); });
   }
   function openDrawer(v){
     drawer.classList.toggle('open', v);
@@ -65,6 +105,7 @@
   document.getElementById('menuBtn').addEventListener('click', function(){ openDrawer(true); });
   scrim.addEventListener('click', function(){ openDrawer(false); });
   drNav.addEventListener('click', function(e){
+    if(e.target.closest('#drUpd')){ e.preventDefault(); checkUpdate(true); return; }
     var a = e.target.closest('.dr-link');
     if(a && a.getAttribute('data-s')){ qSearch = a.getAttribute('data-s'); if(drQ){ drQ.value=''; } }
     if(a) openDrawer(false);
@@ -74,7 +115,8 @@
   var deferred = null;
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   function syncInstall(){
-    document.querySelectorAll('.js-install').forEach(function(el){ el.hidden = !!(deferred===null && standalone); });
+    document.querySelectorAll('.js-install').forEach(function(el){ el.hidden = !!standalone; });
+    document.querySelectorAll('.js-appbox').forEach(function(el){ el.hidden = !!standalone; });
   }
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault(); deferred = e; syncInstall();
@@ -147,7 +189,7 @@
         '<p class="sub">'+esc(V.len||'')+' · seven chapters</p></a>';
     }
 
-    h += '<div class="appbox">'+
+    if(!standalone) h += '<div class="appbox js-appbox">'+
       '<div class="phone"><span class="notch"></span><img src="assets/app-shot.png" alt="الموقع زي ما بيبان على الموبايل"></div>'+
       '<div class="apptxt">'+
         '<p class="eyebrow">APP</p>'+
@@ -510,7 +552,7 @@
       '<video id="vid" playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
       '<source src="'+esc(V.src)+'" type="video/mp4"></video>'+
       '<div class="pl-load" id="plLoad"></div>'+
-      '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>&#9654;</span></button>'+
+      '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>'+ICO.play+'</span></button>'+
       '<div class="pl-ctl" id="plCtl">'+
         '<div class="pl-bar" id="plBar">'+
           '<div class="pl-track">'+
@@ -521,17 +563,17 @@
           '</div>'+
         '</div>'+
         '<div class="pl-row">'+
-          '<button class="pl-btn pl-play" id="bPlay" aria-label="تشغيل">&#9654;</button>'+
-          '<button class="pl-btn" id="bBack" aria-label="ارجع 15">&#8630;15</button>'+
-          '<button class="pl-btn" id="bFwd" aria-label="قدم 15">15&#8631;</button>'+
+          '<button class="pl-btn pl-play" id="bPlay" aria-label="تشغيل">'+ICO.play+'</button>'+
+          '<button class="pl-btn pl-skip" id="bBack" aria-label="ارجع 15">'+ICO.back+'<i>15</i></button>'+
+          '<button class="pl-btn pl-skip" id="bFwd" aria-label="قدم 15">'+ICO.fwd+'<i>15</i></button>'+
           '<div class="pl-vol">'+
-            '<button class="pl-btn" id="bMute" aria-label="الصوت">&#128266;</button>'+
+            '<button class="pl-btn" id="bMute" aria-label="الصوت">'+ICO.vol+'</button>'+
             '<input class="pl-rng" id="volR" type="range" min="0" max="1" step="0.02" value="1" aria-label="مستوى الصوت">'+
           '</div>'+
           '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
-          '<button class="pl-btn" id="bRate" aria-label="السرعة">&#9881;</button>'+
-          '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">&#9974;</button>'+
+          '<button class="pl-btn pl-rate" id="bRate" aria-label="سرعة التشغيل">1x</button>'+
+          '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">'+ICO.full+'</button>'+
         '</div>'+
         '<div class="pl-menu" id="plMenu">'+
           '<div class="pl-menu-h">سرعة التشغيل</div>'+
@@ -554,7 +596,7 @@
     h += '</div>';
     h += '<div class="pnav"><a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a></div>';
     root.innerHTML = h;
-    barT.innerHTML = '<b>فيديو الملخص</b>';
+    barT.innerHTML = '';
     barB.classList.remove('hide');
     buildNav('video');
 
@@ -594,11 +636,11 @@
     v.addEventListener('playing', function(){ load.classList.remove('on'); });
     v.addEventListener('canplay', function(){ load.classList.remove('on'); });
 
-    function fmtIcon(p){ return p ? '&#10074;&#10074;' : '&#9654;'; }
+    function fmtIcon(paused){ return paused ? ICO.play : ICO.pause; }
     function muteIcon(){
       var el = document.getElementById('bMute');
       if(!el) return;
-      el.innerHTML = (v.muted || v.volume === 0) ? '&#128263;' : (v.volume < 0.5 ? '&#128265;' : '&#128266;');
+      el.innerHTML = (v.muted || v.volume === 0) ? ICO.mute : (v.volume < 0.5 ? ICO.volLow : ICO.vol);
     }
     function sync(){
       var p = DUR ? (v.currentTime/DUR*100) : 0;
@@ -684,6 +726,8 @@
       var r = parseFloat(b.getAttribute('data-r'));
       v.playbackRate = r;
       [].forEach.call(rates.querySelectorAll('button[data-r]'), function(x){ x.classList.toggle('on', x===b); });
+      var rb = document.getElementById('bRate');
+      if(rb) rb.textContent = (r===1 ? '1x' : r+'x');
       menu.classList.remove('on');
     });
     document.getElementById('bRate').addEventListener('click', function(e){
@@ -724,6 +768,12 @@
           }).catch(function(){});
         }
       }
+    });
+
+    document.addEventListener('fullscreenchange', function(){
+      var f = document.getElementById('bFull');
+      if(!f) return;
+      f.innerHTML = document.fullscreenElement ? ICO.exitfull : ICO.full;
     });
 
     /* --- auto hide --- */

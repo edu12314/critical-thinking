@@ -572,3 +572,25 @@ ul.wl li b{position:absolute;right:0;top:0;color:var(--bad);font-family:'Inter',
   background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--acc);
   font-weight:600;font-size:14.5px}
 .qlink:active{background:var(--ink-3)}
+
+/* ---- player icon polish (no emoji) ---- */
+.pl-btn svg{display:block}
+.pl-skip{display:flex;align-items:center;gap:2px}
+.pl-skip i{font-style:normal;font-size:9.5px;line-height:1;opacity:.92;letter-spacing:.02em}
+.pl-rate{font-family:'Inter',sans-serif;font-size:12px;font-weight:700;letter-spacing:.03em;min-width:36px}
+.pl-big span svg{width:22px;height:22px}
+@media (max-width:460px){
+  .pl-ctl{padding:26px 7px 6px}
+  .pl-row{gap:0}
+  .pl-btn{height:31px;min-width:28px;padding:0 3px}
+  .pl-skip i{font-size:9px}
+  .pl-time{font-size:10px;margin:0 2px}
+  .pl-rate{min-width:30px;font-size:11px}
+  .pl-big span{width:52px;height:52px}
+}
+/* ---- sidebar app-update button ---- */
+.dr-upd{
+  width:100%;background:none;border:0;font:inherit;cursor:pointer;
+  text-align:right;color:inherit;
+}
+.dr-upd .d{color:var(--fg-3);font-size:10.5px;white-space:nowrap;margin-inline-start:auto}
