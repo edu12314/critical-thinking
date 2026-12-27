@@ -31,13 +31,16 @@
   });
 
   /* ---------- drawer ---------- */
+  var curView = 'home';
   function buildNav(active){
+    curView = active;
     var read = store.get('read',{});
     var h = '<div class="dr-sec">المراجعة</div>';
     h += '<a class="dr-link'+(active==='home'?' on':'')+'" href="#/"><span class="n">&#9679;</span><span class="t">الرئيسية</span></a>';
     if (C.video && C.video.src)
       h += '<a class="dr-link'+(active==='video'?' on':'')+'" href="#/video"><span class="n">&#9654;</span><span class="t">فيديو الملخص</span></a>';
     h += '<a class="dr-link'+(active==='quiz'?' on':'')+'" href="#/quiz"><span class="n">&#10003;</span><span class="t">بنك الأسئلة</span></a>';
+    h += '<a class="dr-link'+(active==='exam'?' on':'')+'" href="#/exam"><span class="n">&#9201;</span><span class="t">امتحان تجريبي</span></a>';
     h += '<a class="dr-link'+(active==='sheet'?' on':'')+'" href="#/sheet"><span class="n">&#9633;</span><span class="t">الورقة الأخيرة</span></a>';
     h += '<div class="dr-sec">الفصول</div>';
     C.chapters.forEach(function(c){
@@ -54,10 +57,17 @@
     drawer.setAttribute('aria-hidden', v ? 'false' : 'true');
     document.body.style.overflow = v ? 'hidden' : '';
   }
+  var drQ = document.getElementById('drQ');
+  if(drQ){
+    drQ.addEventListener('input', function(){ runSearch(drQ.value); });
+    drQ.addEventListener('search', function(){ if(!drQ.value) buildNav(curView); });
+  }
   document.getElementById('menuBtn').addEventListener('click', function(){ openDrawer(true); });
   scrim.addEventListener('click', function(){ openDrawer(false); });
   drNav.addEventListener('click', function(e){
-    if(e.target.closest('.dr-link')) openDrawer(false);
+    var a = e.target.closest('.dr-link');
+    if(a && a.getAttribute('data-s')){ qSearch = a.getAttribute('data-s'); if(drQ){ drQ.value=''; } }
+    if(a) openDrawer(false);
   });
 
   /* ---------- install ---------- */
@@ -130,6 +140,8 @@
       '<a class="card feat" href="#/quiz"><span class="n">QUESTION BANK</span><h3>بنك الأسئلة</h3><p class="sub">'+C.quiz.length+' questions · with answers</p></a>'+
       '<a class="card feat" href="#/sheet"><span class="n">LAST SHEET</span><h3>الورقة الأخيرة</h3><p class="sub">everything to memorise · one page</p></a>'+
     '</div>';
+    h += '<a class="card feat wide" href="#/exam" style="margin-bottom:12px"><span class="n">MOCK EXAM</span>'+
+         '<h3>امتحان تجريبي</h3><p class="sub">20 random questions · timed · score at the end</p></a>';
     if (V && V.src){
       h += '<a class="card feat wide" href="#/video"><span class="n">WATCH</span><h3>فيديو الملخص</h3>'+
         '<p class="sub">'+esc(V.len||'')+' · seven chapters</p></a>';
@@ -199,6 +211,10 @@
   var qCh = 'all', qGrp = 'all';
   function quiz(){
     var h = '<div class="chead"><span class="kicker">Question bank</span><h1>بنك الأسئلة</h1></div>';
+    if(qSearch){
+      h += '<div class="sbar">بتحسب على: <b dir="ltr">'+esc(qSearch)+'</b>'+
+           '<button class="chip" id="qClear" style="margin-right:10px">امسح</button></div>';
+    }
     h += '<div class="chips" id="grp"><button class="chip on" data-f="all">الكل</button>'+
          '<button class="chip" data-f="deck">على الفصول</button>'+
          '<button class="chip" data-f="papers">الكويزات</button></div>';
@@ -212,6 +228,7 @@
 
     function paint(){
       var list = C.quiz.filter(function(q){
+        if(qSearch && q.q.toLowerCase().indexOf(qSearch)<0) return false;
         if(qCh!=='all' && String(q.ch)!==String(qCh)) return false;
         if(qGrp==='deck') return !isPaper(q.src);
         if(qGrp==='papers') return isPaper(q.src);
@@ -232,6 +249,8 @@
       }).join('');
     }
     paint();
+    var qc = document.getElementById('qClear');
+    if(qc) qc.addEventListener('click', function(){ qSearch=''; quiz(); });
 
     function wire(id, setter){
       document.getElementById(id).addEventListener('click', function(e){
@@ -253,6 +272,175 @@
       opts[a].classList.add('correct');
       if(i!==a) o.classList.add('wrong');
     });
+  }
+
+  /* ---------- mock exam ---------- */
+  var ex = null, exTimer = null, qSearch = '';
+  function stopExamTimer(){ if(exTimer){ clearInterval(exTimer); exTimer = null; } }
+  function fmtT(s){ var m = Math.floor(s/60), r = s%60; return (m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+
+  function exam(){
+    if(ex && !ex.done) return examRun();
+    return examSetup();
+  }
+
+  function examSetup(){
+    stopExamTimer(); ex = null;
+    var h = '<div class="chead"><span class="kicker">Mock exam</span><h1>امتحان تجريبي</h1>'+
+      '<p class="en-t">Random questions, no answers until the end</p></div>';
+    h += '<p class="eyebrow" style="margin:0 0 10px">عدد الأسئلة</p>';
+    h += '<div class="chips" id="exN">'+
+      '<button class="chip" data-v="10">10</button>'+
+      '<button class="chip on" data-v="20">20</button>'+
+      '<button class="chip" data-v="30">30</button>'+
+      '<button class="chip" data-v="all">كل الأسئلة</button></div>';
+    h += '<p class="eyebrow" style="margin:20px 0 10px">الفصول</p>';
+    h += '<div class="chips" id="exC"><button class="chip on" data-v="all">كل الفصول</button>'+
+      C.chapters.map(function(c){ return '<button class="chip num" data-v="'+c.id+'">'+c.id+'</button>'; }).join('')+'</div>';
+    h += '<button class="btn" id="exStart" style="margin-top:22px">ابدأ الامتحان</button>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>امتحان تجريبي</b>'; barB.classList.remove('hide'); buildNav('exam');
+    var n = '20', ch = 'all';
+    document.getElementById('exN').addEventListener('click', function(e){
+      var b = e.target.closest('.chip'); if(!b) return; n = b.getAttribute('data-v');
+      [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+    });
+    document.getElementById('exC').addEventListener('click', function(e){
+      var b = e.target.closest('.chip'); if(!b) return; ch = b.getAttribute('data-v');
+      [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+    });
+    document.getElementById('exStart').addEventListener('click', function(){
+      var pool = C.quiz.filter(function(q){ return ch==='all' || String(q.ch)===String(ch); }).slice();
+      for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
+      var count = n==='all' ? pool.length : Math.min(+n, pool.length);
+      ex = { list: pool.slice(0,count), i:0, ans:[], t0:Date.now(), done:false };
+      examRun();
+    });
+  }
+
+  function examRun(){
+    stopExamTimer();
+    var q = ex.list[ex.i], total = ex.list.length;
+    var h = '<div class="exbar">'+
+      '<span class="exn" dir="ltr">'+(ex.i+1)+' / '+total+'</span>'+
+      '<span class="exline"><i style="width:'+Math.round(ex.i/total*100)+'%"></i></span>'+
+      '<span class="extime" id="exTime" dir="ltr">00:00</span></div>';
+    h += '<div class="q" id="exq">'+
+      '<span class="qn">Q'+(ex.i+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
+      '<p class="qt">'+esc(q.q)+'</p>'+
+      q.opts.map(function(o,i){ return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>'; }).join('')+
+      '</div>';
+    h += '<div class="exfoot"><button class="btn" id="exNext" disabled>'+
+         (ex.i===total-1?'خلاص، شوف النتيجة':'التالي')+'</button>'+
+         '<button class="btn ghost" id="exQuit">وقف</button></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>سؤال '+(ex.i+1)+' من '+total+'</b>';
+    barB.classList.remove('hide'); buildNav('exam');
+
+    var picked = ex.ans[ex.i];
+    if(picked!==undefined && picked!==null){
+      [].forEach.call(document.querySelectorAll('#exq .opt'), function(o){
+        if(+o.getAttribute('data-i')===picked) o.classList.add('pick');
+      });
+      document.getElementById('exNext').disabled = false;
+    }
+
+    document.getElementById('exq').addEventListener('click', function(e){
+      var o = e.target.closest('.opt'); if(!o) return;
+      var i = +o.getAttribute('data-i');
+      ex.ans[ex.i] = i;
+      [].forEach.call(this.querySelectorAll('.opt'), function(x){ x.classList.toggle('pick', x===o); });
+      document.getElementById('exNext').disabled = false;
+    });
+    document.getElementById('exNext').addEventListener('click', function(){
+      if(ex.i < total-1){ ex.i++; examRun(); } else { examDone(); }
+    });
+    document.getElementById('exQuit').addEventListener('click', function(){
+      if(confirm('تحب تسيب الامتحان وتشوف النتيجة؟')){ examDone(); }
+    });
+
+    var t = document.getElementById('exTime');
+    function tick(){ var el=document.getElementById('exTime'); if(el) el.textContent = fmtT(Math.floor((Date.now()-ex.t0)/1000)); }
+    tick(); exTimer = setInterval(tick, 1000);
+  }
+
+  function examDone(){
+    stopExamTimer();
+    var total = ex.list.length, right = 0, wrong = [];
+    ex.list.forEach(function(q,i){
+      if(ex.ans[i]===q.a) right++; else wrong.push({ q:q, i:i, pick:ex.ans[i] });
+    });
+    var secs = Math.floor((Date.now()-ex.t0)/1000), pct = Math.round(right/total*100);
+    ex.done = true;
+    var h = '<div class="chead"><span class="kicker">Result</span><h1 dir="ltr">'+right+' / '+total+'</h1>'+
+      '<p class="en-t">'+pct+'% &middot; '+fmtT(secs)+'</p></div>';
+    h += '<div class="scorebar"><i style="width:'+pct+'%"></i></div>';
+    if(!wrong.length){ h += '<p class="okmsg">كلهم صح. جامد.</p>'; }
+    else {
+      h += '<p class="eyebrow" style="margin:24px 0 12px">الغلط ('+wrong.length+')</p>';
+      h += wrong.map(function(w){
+        var q = w.q;
+        return '<div class="q answered">'+
+          '<span class="qn">Q'+(w.i+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
+          '<p class="qt">'+esc(q.q)+'</p>'+
+          q.opts.map(function(o,i){
+            var cls = i===q.a ? 'opt correct' : (i===w.pick ? 'opt wrong' : 'opt');
+            return '<button class="'+cls+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
+          }).join('')+
+          (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
+          '</div>';
+      }).join('');
+    }
+    h += '<div class="exfoot"><button class="btn" id="exAgain">امتحان تاني</button>'+
+         '<button class="btn ghost" id="exHome">الرئيسية</button></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>النتيجة</b>'; barB.classList.remove('hide'); buildNav('exam');
+    document.getElementById('exAgain').addEventListener('click', function(){ ex=null; examSetup(); });
+    document.getElementById('exHome').addEventListener('click', function(){ ex=null; location.hash='#/'; });
+  }
+
+  /* ---------- search ---------- */
+  var searchIdx = null;
+  function buildIdx(){
+    if(searchIdx) return searchIdx;
+    searchIdx = C.chapters.map(function(c){
+      var txt = c.blocks.map(function(b){
+        var parts = [b.ar||'', b.en||'', b.term||'', b.body||''];
+        if(b.items) parts.push(b.items.join(' '));
+        if(b.head) parts.push(b.head.join(' '));
+        if(b.rows) parts.push(b.rows.map(function(r){ return r.join(' '); }).join(' '));
+        if(b.cols) parts.push(b.cols.map(function(x){ return x.h+' '+x.items.join(' '); }).join(' '));
+        return parts.join(' ');
+      }).join(' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+      return { id:c.id, ar:c.ar, en:c.en, txt:txt };
+    });
+    return searchIdx;
+  }
+
+  function runSearch(v){
+    v = (v||'').trim().toLowerCase();
+    if(v.length < 2){ buildNav(curView); return; }
+    var out = '', n = 0;
+    buildIdx().forEach(function(c){
+      var hay = (c.ar+' '+c.en+' '+c.txt).toLowerCase();
+      var at = hay.indexOf(v);
+      if(at < 0) return;
+      var src = (c.ar+' '+c.en+' '+c.txt);
+      var i = src.toLowerCase().indexOf(v);
+      var snip = i>=0 ? src.substr(Math.max(0,i-24), 80).replace(/\s+/g,' ').trim() : '';
+      n++;
+      out += '<a class="dr-link sr" href="#/ch/'+c.id+'"><span class="n">'+c.id+'</span>'+
+             '<span class="t">'+esc(c.ar)+'<span class="sn">'+esc(snip)+'</span></span></a>';
+    });
+    C.quiz.forEach(function(q){
+      if(q.q.toLowerCase().indexOf(v) >= 0){
+        n++;
+        out += '<a class="dr-link sr" href="#/quiz" data-s="'+esc(v)+'"><span class="n">Q</span>'+
+               '<span class="t" dir="ltr" style="text-align:left">'+esc(q.q.slice(0,70))+
+               '<span class="sn" dir="rtl" style="text-align:right">سؤال في بنك الأسئلة</span></span></a>';
+      }
+    });
+    drNav.innerHTML = '<div class="dr-sec">'+(n?n+' نتيجة':'مفيش نتائج')+'</div>'+out;
   }
 
   /* ---------- sheet ---------- */
@@ -417,8 +605,10 @@
   function route(){
     var hash = location.hash || '#/';
     window.scrollTo(0,0);
+    if(hash!=='#/exam') stopExamTimer();
     if(hash.indexOf('#/ch/')===0) return chapter(hash.slice(5));
     if(hash==='#/quiz') return quiz();
+    if(hash==='#/exam') return exam();
     if(hash==='#/sheet') return sheet();
     if(hash==='#/video') return video();
     return home();
