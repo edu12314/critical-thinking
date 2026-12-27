@@ -646,7 +646,6 @@
     h += '<div class="pl" id="pl">'+
       '<video id="vid" playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
       '<source src="'+esc(V.src)+'" type="video/mp4"></video>'+
-      '<div class="pl-cap" id="plCap"><span class="pl-cap-in" id="plCapIn"></span></div>'+
       '<div class="pl-load" id="plLoad"></div>'+
       '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>'+ICO.play+'</span></button>'+
       '<div class="pl-ctl" id="plCtl">'+
@@ -668,7 +667,6 @@
           '</div>'+
           '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
-          '<button class="pl-btn pl-cc" id="bCC" aria-label="الكابشن" title="الكابشن">CC</button>'+
           '<button class="pl-btn pl-stamp" id="bStamp" aria-label="حط التوقيت في الكومنت">'+ICO.clock+'</button>'+
           '<button class="pl-btn pl-rate" id="bRate" aria-label="سرعة التشغيل">1x</button>'+
           '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">'+ICO.full+'</button>'+
@@ -744,7 +742,7 @@
     } catch(e){}
     muteIcon();
 
-    var ccOn = store.get('cc', false) === true;
+    var ccOn = false;
     var bCC = document.getElementById('bCC');
     function paintCC(){
       if (!bCC) return;
