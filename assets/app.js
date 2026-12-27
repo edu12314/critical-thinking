@@ -997,10 +997,15 @@
     paintStars();
 
 
+    var remote = [];
+    function allReviews(){
+      var local = reviews().filter(function(r){ return !r.synced; });
+      return remote.concat(local).sort(function(a,b){ return (a.at||0) - (b.at||0); });
+    }
     function reviews(){ var a = store.get('vreviews', []); return Array.isArray(a) ? a : []; }
     function saveReviews(a){ store.set('vreviews', a); }
     function paintReviews(){
-      var a = reviews();
+      var a = allReviews();
       cN.textContent = a.length ? '(' + a.length + ')' : '';
       if(!a.length){ cList.innerHTML = '<p class="vcom-empty">لسه مفيش آراء. كن أول واحد.</p>'; return; }
       cList.innerHTML = a.map(function(r, i){
@@ -1036,13 +1041,24 @@
         if(!ct.ok){ say('الكلام ده مش مسموح هنا. خليه محترم.'); cIn.focus(); return; }
       }
       store.set('vname', nm);
+      var rec = { name: nm, stars: stars, text: txt, av: myAv, at: Date.now() };
       var a = reviews();
-      a.push({ name: nm, stars: stars, text: txt, av: myAv, at: Date.now() });
+      a.push(rec);
       saveReviews(a);
       cIn.value = ''; stars = 0; paintStars(); paintReviews();
+      if(window.CTSync && window.CTSync.enabled()){
+        window.CTSync.add(rec).then(function(ok){
+          if(!ok) return;
+          rec.synced = true; saveReviews(reviews());
+          return window.CTSync.load().then(function(list){ remote = list; paintReviews(); });
+        });
+      }
     }
     cAdd.addEventListener('click', addReview);
     paintReviews();
+    if(window.CTSync && window.CTSync.enabled()){
+      window.CTSync.load().then(function(list){ remote = list; paintReviews(); });
+    }
   }
 
   function route(){
