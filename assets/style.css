@@ -686,3 +686,37 @@ ul.wl li b{position:absolute;right:0;top:0;color:var(--bad);font-family:'Inter',
 .vcom-new{display:flex;flex-direction:column;align-items:stretch;gap:7px}
 .vcom-r1{margin-bottom:0}
 .vcom-r1 .vcom-at{margin-inline-start:auto}
+
+/* caption, review card, first-visit gate */
+.vcap{font-size:14px;line-height:1.85;color:var(--fg-2);margin:0 0 14px}
+.vrev{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px;margin-bottom:12px}
+.vrev-h{font-size:14.5px;font-weight:600;color:var(--fg);margin-bottom:8px}
+.vrev-stars{display:flex;gap:3px;margin-bottom:10px}
+.vrev-stars button{font-size:24px;line-height:1;color:var(--fg-3);padding:2px 4px;transition:.12s}
+.vrev-stars button.on{color:var(--acc)}
+.vrev-in{width:100%;display:block;background:var(--ink-3);border:1px solid var(--line-2);
+  border-radius:var(--r-s);padding:10px 12px;color:var(--fg);font-family:inherit;font-size:14px;
+  margin-bottom:8px;resize:vertical}
+.vrev-in:focus{outline:none;border-color:var(--acc-line)}
+.vrev-nm{max-width:190px}
+.vrev-add{width:100%;padding:11px;font-size:14.5px}
+.vcom-st{color:var(--acc);letter-spacing:1px}
+.pl-stamp svg{opacity:.95}
+
+.gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:22px;
+  background:var(--ink);transition:opacity .3s}
+.gate.out{opacity:0;pointer-events:none}
+.gate-in{width:100%;max-width:330px;text-align:center}
+.gate-mark{font-family:'Inter',sans-serif;font-weight:700;font-size:15px;letter-spacing:.32em;
+  color:var(--acc);margin-bottom:22px}
+.gate-h{font-size:23px;font-weight:600;color:var(--fg);margin-bottom:18px}
+.gate-i{width:100%;background:var(--ink-2);border:1px solid var(--line-2);border-radius:12px;
+  padding:13px 15px;color:var(--fg);font-family:inherit;font-size:16px;text-align:center;margin-bottom:12px}
+.gate-i:focus{outline:none;border-color:var(--acc)}
+.gate-b{width:100%;padding:13px;font-size:15px}
+.gate-err{font-size:12.5px;color:var(--bad);margin-top:9px;min-height:16px}
+.gate-sub{font-size:12.5px;color:var(--fg-3);line-height:1.7;margin-top:14px}
+.vav{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:700;line-height:1;
+  border:1px solid rgba(255,255,255,.08)}

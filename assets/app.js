@@ -12,6 +12,7 @@
     vol:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>',
     volLow:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/></svg>',
     mute:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3.2 2"/></svg>',
     full:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/></svg>',
     exitfull:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/></svg>'
   };
@@ -634,6 +635,7 @@
           '</div>'+
           '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
+          '<button class="pl-btn pl-stamp" id="bStamp" aria-label="حط التوقيت في الكومنت">'+ICO.clock+'</button>'+
           '<button class="pl-btn pl-rate" id="bRate" aria-label="سرعة التشغيل">1x</button>'+
           '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">'+ICO.full+'</button>'+
         '</div>'+
@@ -646,27 +648,25 @@
       '</div>'+
     '</div>';
 
-    /* rating */
-    h += '<div class="vrate" id="vRate"><span class="vrate-l">تقييمك للفيديو</span>'+
-         '<span class="vrate-s" id="vRateS">'+[1,2,3,4,5].map(function(n){
-           return '<button data-n="'+n+'" aria-label="'+n+'">&#9734;</button>';
-         }).join('')+'</span></div>';
+    /* caption */
+    h += '<p class="vcap" id="vCap">'+esc(V.desc || 'ملخص المادة كلها في ساعة: سبع فصول، الفكرة من كل فصل مش السلايدات، وإيه اللي بيتسأل عليه. شغّله من الأول مرة، وبعدين ارجع للفصل اللي انت واقف فيه من القائمة تحت.')+'</p>';
 
-    /* comments, timestamped to the video */
+    /* review card */
+    h += '<div class="vrev">'+
+      '<div class="vrev-h">قيّم الفيديو واكتب رأيك</div>'+
+      '<div class="vrev-stars" id="vRateS">'+[1,2,3,4,5].map(function(n){
+        return '<button type="button" data-n="'+n+'" aria-label="'+n+' نجوم">&#9734;</button>';
+      }).join('')+'</div>'+
+      '<input class="vrev-in vrev-nm" id="vcomName" placeholder="اسمك" maxlength="24" autocomplete="nickname">'+
+      '<textarea class="vrev-in vrev-tx" id="vcomIn" rows="2" maxlength="500" placeholder="رأيك في الفيديو... (وزرار الساعة جوه المشغل بيحط التوقيت لو عايز)"></textarea>'+
+      '<button type="button" class="btn vrev-add" id="vcomAdd">انشر</button>'+
+      '<div class="vcom-err" id="vcomErr"></div>'+
+    '</div>';
+
+    /* published reviews */
     h += '<div class="vcom">'+
-      '<div class="vcom-h">كومنتات <span class="vcom-n" id="vcomN"></span></div>'+
+      '<div class="vcom-h">آراء الطلبة <span class="vcom-n" id="vcomN"></span></div>'+
       '<div class="vcom-list" id="vcomList"></div>'+
-      '<div class="vcom-new">'+
-        '<div class="vcom-r1">'+
-          '<input class="vcom-in vcom-nm" id="vcomName" placeholder="اسمك" maxlength="24" autocomplete="nickname">'+
-          '<button type="button" class="vcom-at" id="vcomAt">0:00</button>'+
-        '</div>'+
-        '<div class="vcom-r2">'+
-          '<input class="vcom-in" id="vcomIn" placeholder="اكتب كومنت على الجزء ده" maxlength="500">'+
-          '<button type="button" class="btn vcom-add" id="vcomAdd">أضف</button>'+
-        '</div>'+
-        '<div class="vcom-err" id="vcomErr"></div>'+
-      '</div>'+
     '</div>';
 
     h += '<div class="vlist" id="vlist">';
@@ -907,87 +907,97 @@
       });
     });
 
-    /* --- rating --- */
+    /* --- stamp: put the current time in the review box --- */
+    document.getElementById('bStamp').addEventListener('click', function(){
+      var box = document.getElementById('vcomIn');
+      if(!box) return;
+      var stamp = '@' + fmt(v.currentTime || 0) + ' ';
+      if(box.value.indexOf(stamp) === -1) box.value = stamp + box.value;
+      box.focus();
+      try{ box.setSelectionRange(box.value.length, box.value.length); }catch(e){}
+    });
+
+    /* --- reviews: a name, stars and a comment, kept as one record --- */
     var rateS = document.getElementById('vRateS');
-    function paintRate(){
-      var r = store.get('vrate', 0) || 0;
+    var cList = document.getElementById('vcomList');
+    var cN    = document.getElementById('vcomN');
+    var cIn   = document.getElementById('vcomIn');
+    var cAdd  = document.getElementById('vcomAdd');
+    var cNm   = document.getElementById('vcomName');
+    var cErr  = document.getElementById('vcomErr');
+    var stars = 0;
+
+    cNm.value = store.get('vname', '') || '';
+    function say(t){ cErr.textContent = t || ''; cErr.classList.toggle('on', !!t); }
+    function paintStars(){
       [].forEach.call(rateS.querySelectorAll('button'), function(b){
-        var n = parseInt(b.getAttribute('data-n'),10);
-        b.innerHTML = (n <= r ? '&#9733;' : '&#9734;');
-        b.classList.toggle('on', n <= r);
+        var n = parseInt(b.getAttribute('data-n'), 10);
+        b.innerHTML = (n <= stars ? '&#9733;' : '&#9734;');
+        b.classList.toggle('on', n <= stars);
       });
     }
     rateS.addEventListener('click', function(e){
       var b = e.target.closest('button[data-n]'); if(!b) return;
-      var n = parseInt(b.getAttribute('data-n'),10);
-      store.set('vrate', store.get('vrate',0) === n ? 0 : n);
-      paintRate();
+      var n = parseInt(b.getAttribute('data-n'), 10);
+      stars = (stars === n ? 0 : n);
+      paintStars();
     });
-    paintRate();
+    paintStars();
 
-    /* --- comments --- */
-    var cList = document.getElementById('vcomList');
-    var cN = document.getElementById('vcomN');
-    var cAt = document.getElementById('vcomAt');
-    var cIn = document.getElementById('vcomIn');
-    var cAdd = document.getElementById('vcomAdd');
-    var cNm = document.getElementById('vcomName');
-    var cErr = document.getElementById('vcomErr');
-    cNm.value = store.get('vname', '') || '';
-    function say(t){ cErr.textContent = t || ''; cErr.classList.toggle('on', !!t); }
-
-    function comments(){ var a = store.get('vcomments', []); return Array.isArray(a) ? a : []; }
-    function saveComments(a){ store.set('vcomments', a); }
-    function paintComments(){
-      var a = comments();
+    function ava(name){
+      var n = String(name || '?').trim() || '?';
+      var h = 0;
+      for(var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+      var hue = h % 360;
+      return '<span class="vav" style="background:hsl(' + hue + ',38%,26%);color:hsl(' + hue + ',72%,80%)">' +
+             esc(n.charAt(0).toUpperCase()) + '</span>';
+    }
+    function reviews(){ var a = store.get('vreviews', []); return Array.isArray(a) ? a : []; }
+    function saveReviews(a){ store.set('vreviews', a); }
+    function paintReviews(){
+      var a = reviews();
       cN.textContent = a.length ? '(' + a.length + ')' : '';
-      if(!a.length){
-        cList.innerHTML = '<p class="vcom-empty">لسه مفيش كومنتات. اكتب واحد وانت واقف على الجزء اللي عايز ترجع له.</p>';
-        return;
-      }
-      cList.innerHTML = a.map(function(c,i){
+      if(!a.length){ cList.innerHTML = '<p class="vcom-empty">لسه مفيش آراء. كن أول واحد.</p>'; return; }
+      cList.innerHTML = a.map(function(r, i){
+        var st = r.stars ? new Array(r.stars + 1).join('&#9733;') : '';
         return '<div class="vcom-row">'+
-          '<button type="button" class="vcom-t" data-t="'+c.t+'">'+fmt(c.t)+'</button>'+
-          '<span class="vcom-b"><span class="vcom-nm-t">'+esc(c.name||'')+'</span>'+
-          '<span class="vcom-x">'+esc(c.text)+'</span></span>'+
+          ava(r.name)+
+          '<span class="vcom-b">'+
+            '<span class="vcom-nm-t">'+esc(r.name || '')+(st ? ' <span class="vcom-st">'+st+'</span>' : '')+'</span>'+
+            (r.text ? '<span class="vcom-x">'+esc(r.text)+'</span>' : '')+
+          '</span>'+
           '<button type="button" class="vcom-del" data-i="'+i+'" aria-label="امسح">&#215;</button>'+
         '</div>';
       }).join('');
     }
     cList.addEventListener('click', function(e){
-      var t = e.target.closest('.vcom-t');
-      if(t){ seekTo(parseFloat(t.getAttribute('data-t'))); v.play(); wake(); return; }
       var d = e.target.closest('.vcom-del');
-      if(d){ var a = comments(); a.splice(parseInt(d.getAttribute('data-i'),10),1); saveComments(a); paintComments(); }
+      if(d){ var a = reviews(); a.splice(parseInt(d.getAttribute('data-i'), 10), 1); saveReviews(a); paintReviews(); }
     });
-    function addComment(){
+    function addReview(){
       var txt = (cIn.value || '').trim();
       var nm  = (cNm.value || '').trim().replace(/\s+/g, ' ');
       say('');
-      if(!txt){ say('اكتب الكومنت الأول.'); cIn.focus(); return; }
-      var cn = (window.cleanName ? window.cleanName(nm) : {ok: nm.length >= 2});
+      var cn = (window.cleanName ? window.cleanName(nm) : { ok: nm.length >= 2, reason: 'short' });
       if(!cn.ok){
-        say(cn.reason === 'short' ? 'لازم تكتب اسمك (حرفين على الأقل).'
+        say(cn.reason === 'short' ? 'اكتب اسمك الأول (حرفين على الأقل).'
             : cn.reason === 'long' ? 'الاسم طويل، خليه ٢٤ حرف.'
             : 'الاسم فيه كلام مش مسموح.');
         cNm.focus(); return;
       }
-      if(window.cleanText){
+      if(!stars && !txt){ say('اختار نجوم أو اكتب رأيك.'); return; }
+      if(txt && window.cleanText){
         var ct = window.cleanText(txt);
-        if(!ct.ok){ say('الكومنت فيه كلام مش مسموح. خليه محترم.'); cIn.focus(); return; }
+        if(!ct.ok){ say('الكلام ده مش مسموح هنا. خليه محترم.'); cIn.focus(); return; }
       }
       store.set('vname', nm);
-      var a = comments();
-      a.push({ t: Math.floor(v.currentTime || 0), text: txt, name: nm, at: Date.now() });
-      a.sort(function(x,y){ return x.t - y.t; });
-      saveComments(a); cIn.value = ''; paintComments();
+      var a = reviews();
+      a.push({ name: nm, stars: stars, text: txt, at: Date.now() });
+      saveReviews(a);
+      cIn.value = ''; stars = 0; paintStars(); paintReviews();
     }
-    cAdd.addEventListener('click', addComment);
-    cIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); addComment(); } });
-    function paintAt(){ cAt.textContent = fmt(v.currentTime || 0); }
-    v.addEventListener('timeupdate', paintAt);
-    paintAt();
-    paintComments();
+    cAdd.addEventListener('click', addReview);
+    paintReviews();
   }
 
   function route(){
@@ -1014,5 +1024,39 @@
   document.addEventListener('keydown', function(e){
     if(e.key==='Escape') openDrawer(false);
   });
+  /* ---------- first visit: what's your name? ---------- */
+  (function(){
+    if(store.get('vname')) return;
+    var ov = document.createElement('div');
+    ov.className = 'gate';
+    ov.innerHTML = '<div class="gate-in">'+
+      '<div class="gate-mark">CT</div>'+
+      '<div class="gate-h">اسمك إيه؟</div>'+
+      '<input class="gate-i" id="gateIn" placeholder="اكتب اسمك" maxlength="24" autocomplete="nickname">'+
+      '<button class="btn gate-b" id="gateGo">يلا بينا</button>'+
+      '<div class="gate-err" id="gateErr"></div>'+
+      '<div class="gate-sub">الاسم ده هو اللي هيبان لو قيّمت الفيديو أو كتبت رأيك.</div>'+
+    '</div>';
+    document.body.appendChild(ov);
+    var inp = ov.querySelector('#gateIn');
+    var err = ov.querySelector('#gateErr');
+    function go(){
+      var n = (inp.value || '').trim().replace(/\s+/g,' ');
+      var r = window.cleanName ? window.cleanName(n) : { ok: n.length >= 2, reason: 'short' };
+      if(!r.ok){
+        err.textContent = r.reason === 'short' ? 'اكتب اسمك (حرفين على الأقل).'
+          : r.reason === 'long' ? 'الاسم طويل، خليه ٢٤ حرف.'
+          : 'الاسم ده مش مسموح.';
+        inp.focus(); return;
+      }
+      store.set('vname', n);
+      ov.classList.add('out');
+      setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }, 320);
+    }
+    ov.querySelector('#gateGo').addEventListener('click', go);
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); go(); } });
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 400);
+  })();
+
   route();
 })();
