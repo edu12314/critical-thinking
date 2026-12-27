@@ -1,8 +1,10 @@
 /* Offline shell for the Critical Thinking study site. */
-const CACHE = 'ct-v3';
+const CACHE = 'ct-v4';
 const CORE = ['./', 'index.html', 'assets/style.css', 'assets/app.js',
-              'data/chapters.js', 'data/quiz.js', 'data/sheet.js', 'data/video.js',
-              'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+              'data/chapters.js', 'data/quiz.js', 'data/solutions.js', 'data/sheet.js',
+              'data/video.js', 'data/figs.js', 'manifest.json', 'assets/app-shot.png',
+              'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+              'icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

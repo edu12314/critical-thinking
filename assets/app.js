@@ -187,6 +187,8 @@
     if (F) h += '<figure class="fig"><div class="fig-in">'+F.svg+'</div><figcaption>'+esc(F.cap)+'</figcaption></figure>';
     h += c.blocks.map(blockHTML).join('');
     h += '<button class="readbtn" id="readBtn" data-on="'+(read[c.id]?1:0)+'">'+(read[c.id]?'&#10003; خلصت الفصل':'علّمه كمقروء')+'</button>';
+    var qn = C.quiz.filter(function(q){ return String(q.ch)===String(c.id); }).length;
+    if(qn) h += '<a class="qlink" href="#/quiz" data-ch="'+c.id+'">حل أسئلة الفصل ده <span dir="ltr">('+qn+')</span></a>';
     h += '<div class="pnav">';
     if(i>0) h += '<a href="#/ch/'+C.chapters[i-1].id+'"><span class="lbl">السابق</span><span class="tt">'+esc(C.chapters[i-1].ar)+'</span></a>';
     if(i<C.chapters.length-1) h += '<a class="next" href="#/ch/'+C.chapters[i+1].id+'"><span class="lbl">التالي</span><span class="tt">'+esc(C.chapters[i+1].ar)+'</span></a>';
@@ -326,6 +328,8 @@
     h += '<div class="chips" id="exC"><button class="chip on" data-v="all">كل الفصول</button>'+
       C.chapters.map(function(c){ return '<button class="chip num" data-v="'+c.id+'">'+c.id+'</button>'; }).join('')+'</div>';
     h += '<button class="btn" id="exStart" style="margin-top:22px">ابدأ الامتحان</button>';
+    var sw = (store.get('wrong', []) || []).filter(function(i){ return i>=0 && i<C.quiz.length; });
+    if(sw.length) h += '<button class="btn ghost" id="exWrong" style="margin-top:10px">راجع اللي غلطت فيه <span dir="ltr">('+sw.length+')</span></button>';
     root.innerHTML = h;
     barT.innerHTML = '<b>امتحان تجريبي</b>'; barB.classList.remove('hide'); buildNav('exam');
     var n = '20', ch = 'all';
@@ -336,6 +340,13 @@
     document.getElementById('exC').addEventListener('click', function(e){
       var b = e.target.closest('.chip'); if(!b) return; ch = b.getAttribute('data-v');
       [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+    });
+    var ew = document.getElementById('exWrong');
+    if(ew) ew.addEventListener('click', function(){
+      var sw = (store.get('wrong', []) || []).filter(function(i){ return i>=0 && i<C.quiz.length; });
+      if(!sw.length) return;
+      ex = { list: sw.map(function(i){ return C.quiz[i]; }), i:0, ans:[], t0:Date.now(), done:false };
+      examRun();
     });
     document.getElementById('exStart').addEventListener('click', function(){
       var pool = C.quiz.filter(function(q){ return ch==='all' || String(q.ch)===String(ch); }).slice();
@@ -400,6 +411,7 @@
     });
     var secs = Math.floor((Date.now()-ex.t0)/1000), pct = Math.round(right/total*100);
     ex.done = true;
+    try { store.set('wrong', wrong.map(function(w){ return C.quiz.indexOf(w.q); }).filter(function(i){ return i>=0; })); } catch(e){}
     var h = '<div class="chead"><span class="kicker">Result</span><h1 dir="ltr">'+right+' / '+total+'</h1>'+
       '<p class="en-t">'+pct+'% &middot; '+fmtT(secs)+'</p></div>';
     h += '<div class="scorebar"><i style="width:'+pct+'%"></i></div>';
@@ -493,26 +505,38 @@
     if(!V || !V.src){ root.innerHTML='<div class="center">الفيديو لسه بيتعمل.</div>'; return; }
     var chs = V.chapters || [];
     var h = '<div class="chead"><span class="kicker">Watch</span><h1>فيديو الملخص</h1>'+
-      '<p class="sub-ar">'+esc(V.len||'')+' · سبع فصول</p></div>';
+      '<p class="sub-ar">'+esc(V.len||'')+' &middot; سبع فصول</p></div>';
     h += '<div class="pl" id="pl">'+
       '<video id="vid" playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
       '<source src="'+esc(V.src)+'" type="video/mp4"></video>'+
+      '<div class="pl-load" id="plLoad"></div>'+
       '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>&#9654;</span></button>'+
       '<div class="pl-ctl" id="plCtl">'+
-        '<div class="pl-bar" id="plBar"><div class="pl-track"><div class="pl-fill" id="plFill"></div>'+
-          '<div class="pl-marks" id="plMarks"></div></div></div>'+
+        '<div class="pl-bar" id="plBar">'+
+          '<div class="pl-track">'+
+            '<div class="pl-buf" id="plBuf"></div>'+
+            '<div class="pl-fill" id="plFill"></div>'+
+            '<div class="pl-marks" id="plMarks"></div>'+
+            '<div class="pl-knob" id="plKnob"></div>'+
+          '</div>'+
+        '</div>'+
         '<div class="pl-row">'+
-          '<button class="pl-btn" id="bPlay">&#9654;</button>'+
-          '<button class="pl-btn" id="bBack">&#8630;15</button>'+
-          '<button class="pl-btn" id="bFwd">15&#8631;</button>'+
-          '<span class="pl-time" id="plTime">0:00 / 0:00</span>'+
+          '<button class="pl-btn pl-play" id="bPlay" aria-label="تشغيل">&#9654;</button>'+
+          '<button class="pl-btn" id="bBack" aria-label="ارجع 15">&#8630;15</button>'+
+          '<button class="pl-btn" id="bFwd" aria-label="قدم 15">15&#8631;</button>'+
+          '<div class="pl-vol">'+
+            '<button class="pl-btn" id="bMute" aria-label="الصوت">&#128266;</button>'+
+            '<input class="pl-rng" id="volR" type="range" min="0" max="1" step="0.02" value="1" aria-label="مستوى الصوت">'+
+          '</div>'+
+          '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
-          '<button class="pl-btn" id="bRate">1x</button>'+
-          '<button class="pl-btn" id="bFull">&#9974;</button>'+
+          '<button class="pl-btn" id="bRate" aria-label="السرعة">&#9881;</button>'+
+          '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">&#9974;</button>'+
         '</div>'+
         '<div class="pl-menu" id="plMenu">'+
-          [0.75,1,1.25,1.5,1.75,2].map(function(r){
-            return '<button data-r="'+r+'"'+(r===1?' class="on"':'')+'>'+(r===1?'Normal':r+'x')+'</button>';
+          '<div class="pl-menu-h">سرعة التشغيل</div>'+
+          [0.5,0.75,1,1.25,1.5,1.75,2].map(function(r){
+            return '<button data-r="'+r+'"'+(r===1?' class="on"':'')+'>'+(r===1?'عادي':r+'x')+'</button>';
           }).join('')+
         '</div>'+
       '</div>'+
@@ -525,7 +549,7 @@
       h += '<button class="vrow" data-t="'+c.t+'" data-i="'+i+'">'+
         '<span class="vn">'+String(i+1).padStart(2,'0')+'</span>'+
         '<span class="vt">'+esc(c.label.replace(/^\d+\.\s*/,''))+'</span>'+
-        '<span class="vd">'+fmt(c.t)+(len?' · '+fmt(len):'')+'</span></button>';
+        '<span class="vd">'+fmt(c.t)+(len?' &middot; '+fmt(len):'')+'</span></button>';
     });
     h += '</div>';
     h += '<div class="pnav"><a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a></div>';
@@ -536,14 +560,26 @@
 
     var v = document.getElementById('vid');
     var pl = document.getElementById('pl');
+    var ctl = document.getElementById('plCtl');
     var fill = document.getElementById('plFill');
+    var buf = document.getElementById('plBuf');
+    var knob = document.getElementById('plKnob');
     var marks = document.getElementById('plMarks');
     var timeEl = document.getElementById('plTime');
     var big = document.getElementById('bigPlay');
     var bPlay = document.getElementById('bPlay');
     var menu = document.getElementById('plMenu');
     var rows = [].slice.call(document.querySelectorAll('.vrow'));
-    var DUR = 0, cur = -1, hideT;
+    var load = document.getElementById('plLoad');
+    var volR = document.getElementById('volR');
+    var DUR = 0, cur = -1, hideT, dragging = false;
+
+    try {
+      var sv = store.get('vol', 1);
+      v.volume = (typeof sv === 'number') ? Math.max(0, Math.min(1, sv)) : 1;
+      volR.value = v.volume;
+    } catch(e){}
+    muteIcon();
 
     v.addEventListener('loadedmetadata', function(){
       DUR = v.duration || 0;
@@ -554,11 +590,27 @@
       if (saved > 8 && saved < DUR - 30) v.currentTime = saved;
       sync();
     });
+    v.addEventListener('waiting', function(){ load.classList.add('on'); });
+    v.addEventListener('playing', function(){ load.classList.remove('on'); });
+    v.addEventListener('canplay', function(){ load.classList.remove('on'); });
+
+    function fmtIcon(p){ return p ? '&#10074;&#10074;' : '&#9654;'; }
+    function muteIcon(){
+      var el = document.getElementById('bMute');
+      if(!el) return;
+      el.innerHTML = (v.muted || v.volume === 0) ? '&#128263;' : (v.volume < 0.5 ? '&#128265;' : '&#128266;');
+    }
     function sync(){
       var p = DUR ? (v.currentTime/DUR*100) : 0;
       fill.style.width = p + '%';
+      knob.style.left = p + '%';
+      try {
+        if (v.buffered.length && DUR){
+          buf.style.width = (v.buffered.end(v.buffered.length-1)/DUR*100) + '%';
+        }
+      } catch(e){}
       timeEl.textContent = fmt(v.currentTime) + ' / ' + fmt(DUR);
-      bPlay.innerHTML = v.paused ? '&#9654;' : '&#10074;&#10074;';
+      bPlay.innerHTML = fmtIcon(v.paused);
       big.classList.toggle('hide', !v.paused);
       var idx = -1;
       chs.forEach(function(c,i){ if (v.currentTime >= c.t - 0.4) idx = i; });
@@ -568,30 +620,49 @@
       }
     }
     v.addEventListener('timeupdate', function(){
-      sync();
+      if(!dragging) sync();
       if (Math.floor(v.currentTime) % 5 === 0) store.set('vpos', v.currentTime);
     });
-    v.addEventListener('play', sync);
-    v.addEventListener('pause', function(){ sync(); store.set('vpos', v.currentTime); });
-    v.addEventListener('ended', function(){ sync(); store.set('vpos', 0); });
+    v.addEventListener('progress', sync);
+    v.addEventListener('play', function(){ sync(); wake(); });
+    v.addEventListener('pause', function(){ sync(); store.set('vpos', v.currentTime); pl.classList.remove('quiet'); });
+    v.addEventListener('ended', function(){ sync(); store.set('vpos', 0); pl.classList.remove('quiet'); });
+    v.addEventListener('volumechange', function(){ muteIcon(); store.set('vol', v.muted ? 0 : v.volume); });
 
     function toggle(){ v.paused ? v.play() : v.pause(); }
     bPlay.addEventListener('click', toggle);
 
+    function seekTo(t){ v.currentTime = Math.max(0, Math.min(DUR || 1e9, t)); sync(); }
     function seekBy(d){
-      var t = Math.max(0, Math.min(DUR || 1e9, v.currentTime + d));
-      v.currentTime = t;
+      seekTo(v.currentTime + d);
       var z = document.createElement('div');
       z.className = 'pl-zap';
       z.innerHTML = '<span>' + (d>0?'&#8631;':'&#8630;') + ' ' + Math.abs(d) + '</span>';
       z.style.left = (d>0 ? '72%' : '28%');
       pl.appendChild(z);
-      setTimeout(function(){ z.remove(); }, 620);
-      sync();
+      setTimeout(function(){ if(z.parentNode) z.parentNode.removeChild(z); }, 620);
     }
+    document.getElementById('bBack').addEventListener('click', function(){ seekBy(-15); });
+    document.getElementById('bFwd').addEventListener('click', function(){ seekBy(15); });
+
+    /* --- drag / tap the bar --- */
+    var bar = document.getElementById('plBar');
+    function barSeek(e){
+      var r = bar.getBoundingClientRect();
+      var x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+      seekTo((x/r.width) * DUR);
+    }
+    bar.addEventListener('pointerdown', function(e){
+      dragging = true; bar.setPointerCapture(e.pointerId); barSeek(e); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', function(e){ if(dragging) barSeek(e); });
+    bar.addEventListener('pointerup', function(e){ dragging = false; try{ bar.releasePointerCapture(e.pointerId); }catch(err){} });
+    bar.addEventListener('pointercancel', function(){ dragging = false; });
+
+    /* --- double tap / single tap on the picture --- */
     var lastTap = 0, tapTimer = null;
     pl.addEventListener('click', function(e){
-      if(e.target.closest('.pl-ctl')) return;
+      if(e.target.closest('.pl-ctl') || e.target.closest('.pl-big')) { if(e.target.closest('.pl-big')) {} else return; }
       var r = pl.getBoundingClientRect();
       var x = (e.clientX - r.left) / r.width;
       var now = Date.now();
@@ -605,28 +676,37 @@
         tapTimer = setTimeout(function(){ tapTimer = null; toggle(); }, 240);
       }
     });
-    document.getElementById('bBack').addEventListener('click', function(){ v.currentTime -= 15; });
-    document.getElementById('bFwd').addEventListener('click', function(){ v.currentTime += 15; });
 
-    document.getElementById('plBar').addEventListener('click', function(e){
-      var r = this.getBoundingClientRect();
-      var x = e.clientX - r.left;          // bar is LTR
-      v.currentTime = Math.max(0, Math.min(DUR, (x/r.width) * DUR));
-      sync();
-    });
-
-    var rates = document.getElementById('plMenu');
+    /* --- speed menu --- */
+    var rates = menu;
     rates.addEventListener('click', function(e){
-      var b = e.target.closest('button'); if(!b) return;
+      var b = e.target.closest('button[data-r]'); if(!b) return;
       var r = parseFloat(b.getAttribute('data-r'));
       v.playbackRate = r;
-      document.getElementById('bRate').textContent = (r===1?'1x':r+'x');
-      [].forEach.call(rates.querySelectorAll('button'), function(x){ x.classList.toggle('on', x===b); });
+      [].forEach.call(rates.querySelectorAll('button[data-r]'), function(x){ x.classList.toggle('on', x===b); });
       menu.classList.remove('on');
     });
     document.getElementById('bRate').addEventListener('click', function(e){
       e.stopPropagation(); menu.classList.toggle('on');
     });
+    document.addEventListener('click', function(e){
+      if(!e.target.closest('#bRate') && !e.target.closest('#plMenu')) menu.classList.remove('on');
+    });
+
+    /* --- volume --- */
+    document.getElementById('bMute').addEventListener('click', function(){
+      v.muted = !v.muted;
+      if(!v.muted && v.volume === 0) v.volume = 1;
+      volR.value = v.muted ? 0 : v.volume;
+      muteIcon();
+    });
+    volR.addEventListener('input', function(){
+      v.muted = false;
+      v.volume = parseFloat(volR.value);
+      muteIcon();
+    });
+
+    /* --- fullscreen --- */
     document.getElementById('bFull').addEventListener('click', function(){
       if (document.fullscreenElement || document.webkitFullscreenElement){
         (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
@@ -646,22 +726,34 @@
       }
     });
 
-    rows.forEach(function(r){
-      r.addEventListener('click', function(){
-        v.currentTime = parseFloat(r.getAttribute('data-t')) + 0.05;
-        v.play(); sync();
-      });
-    });
-
-    pl.addEventListener('mousemove', function(){
+    /* --- auto hide --- */
+    function wake(){
       pl.classList.remove('quiet');
       clearTimeout(hideT);
-      hideT = setTimeout(function(){ if(!v.paused) pl.classList.add('quiet'); }, 2600);
-    });
-    pl.addEventListener('mouseleave', function(){ if(!v.paused) pl.classList.add('quiet'); });
+      hideT = setTimeout(function(){ if(!v.paused && !menu.classList.contains('on')) pl.classList.add('quiet'); }, 2800);
+    }
+    pl.addEventListener('mousemove', wake);
+    pl.addEventListener('pointerdown', wake);
 
-    document.addEventListener('click', function(e){
-      if(!e.target.closest('#bRate') && !e.target.closest('#plMenu')) menu.classList.remove('on');
+    /* --- keyboard --- */
+    function keys(e){
+      if(!document.body.contains(v)) { document.removeEventListener('keydown', keys); return; }
+      if(e.target.matches('input,textarea')) return;
+      if(e.key===' '||e.key==='k'){ e.preventDefault(); toggle(); wake(); }
+      else if(e.key==='ArrowRight'){ e.preventDefault(); seekBy(5); wake(); }
+      else if(e.key==='ArrowLeft'){ e.preventDefault(); seekBy(-5); wake(); }
+      else if(e.key==='ArrowUp'){ e.preventDefault(); v.volume=Math.min(1,v.volume+0.1); volR.value=v.volume; wake(); }
+      else if(e.key==='ArrowDown'){ e.preventDefault(); v.volume=Math.max(0,v.volume-0.1); volR.value=v.volume; wake(); }
+      else if(e.key==='m'){ v.muted=!v.muted; muteIcon(); wake(); }
+      else if(e.key==='f'){ document.getElementById('bFull').click(); wake(); }
+    }
+    document.addEventListener('keydown', keys);
+
+    rows.forEach(function(r){
+      r.addEventListener('click', function(){
+        seekTo(parseFloat(r.getAttribute('data-t')) + 0.05);
+        v.play(); wake();
+      });
     });
   }
 
@@ -676,6 +768,10 @@
     if(hash==='#/video') return video();
     return home();
   }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[data-ch]');
+    if(a){ qCh = a.getAttribute('data-ch'); qGrp = 'all'; qSearch = ''; }
+  });
   window.addEventListener('hashchange', route);
   barB.addEventListener('click', function(){ if(history.length>1) history.back(); else location.hash='#/'; });
   document.addEventListener('keydown', function(e){
