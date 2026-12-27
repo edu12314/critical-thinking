@@ -116,8 +116,8 @@
     h += '<div class="chips" id="grp"><button class="chip on" data-f="all">الكل</button>'+
          '<button class="chip" data-f="deck">على الفصول</button>'+
          '<button class="chip" data-f="papers">الكويزات</button></div>';
-    h += '<div class="chips" id="chips"><button class="chip on" data-f="all">كل الفصول</button>';
-    C.chapters.forEach(function(c){ h += '<button class="chip" data-f="'+c.id+'">'+c.id+'</button>'; });
+    h += '<div class="chips" id="chips"><button class="chip on" data-f="all">الكل</button>';
+    C.chapters.forEach(function(c){ h += '<button class="chip num" data-f="'+c.id+'">'+c.id+'</button>'; });
     h += '</div><div id="qlist"></div>';
     root.innerHTML = h;
     barT.innerHTML = '<b>بنك الأسئلة</b>';

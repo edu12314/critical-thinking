@@ -267,3 +267,5 @@ html[data-theme="light"] .chip.on{color:#fff}
 .vchips::-webkit-scrollbar{display:none}
 
 .chips + .chips{margin-bottom:22px}
+
+.chip.num{padding:6px 11px;min-width:34px;text-align:center;font-family:'Inter',sans-serif;font-size:12.5px}
