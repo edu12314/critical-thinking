@@ -88,7 +88,7 @@
     h += '<a class="dr-link'+(active==='exam'?' on':'')+'" href="#/exam"><span class="n">&#9201;</span><span class="t">امتحان تجريبي</span></a>';
     h += '<a class="dr-link'+(active==='solve'?' on':'')+'" href="#/solve"><span class="n">&#9678;</span><span class="t">حل معايا</span></a>';
     h += '<a class="dr-link'+(active==='sheet'?' on':'')+'" href="#/sheet"><span class="n">&#9633;</span><span class="t">الورقة الأخيرة</span></a>';
-    h += '<a class="dr-link'+(active==='all'?' on':'')+'" href="#/all"><span class="n">&#9776;</span><span class="t">كل الأسئلة</span></a>';
+    h += '<a class="dr-link'+(active==='all'?' on':'')+'" href="#/all"><span class="n">&#9776;</span><span class="t">أسئلة الكويزات</span></a>';
     h += '<div class="dr-sec">التطبيق</div>';
     h += '<button type="button" class="dr-link dr-upd" id="drUpd"><span class="n">&#8595;</span>'+
          '<span class="t">حدّث التطبيق</span><span class="d" id="drUpdS"></span></button>';
