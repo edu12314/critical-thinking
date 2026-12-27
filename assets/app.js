@@ -646,6 +646,7 @@
     h += '<div class="pl" id="pl">'+
       '<video id="vid" playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
       '<source src="'+esc(V.src)+'" type="video/mp4"></video>'+
+      '<div class="pl-cap" id="plCap"><span class="pl-cap-in" id="plCapIn"></span></div>'+
       '<div class="pl-load" id="plLoad"></div>'+
       '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>'+ICO.play+'</span></button>'+
       '<div class="pl-ctl" id="plCtl">'+
@@ -733,6 +734,7 @@
     var load = document.getElementById('plLoad');
     var volR = document.getElementById('volR');
     var DUR = 0, cur = -1, hideT, dragging = false;
+    var CAPS = (C.captions || []), capEl = document.getElementById('plCap'), capIn = document.getElementById('plCapIn'), capIdx = -1;
 
     try {
       var sv = store.get('vol', 1);
@@ -760,6 +762,27 @@
       if(!el) return;
       el.innerHTML = (v.muted || v.volume === 0) ? ICO.mute : (v.volume < 0.5 ? ICO.volLow : ICO.vol);
     }
+    function capAt(t){
+      var lo = 0, hi = CAPS.length - 1, ans = -1;
+      while (lo <= hi){
+        var m = (lo + hi) >> 1;
+        if (CAPS[m].s <= t){ ans = m; lo = m + 1; } else hi = m - 1;
+      }
+      if (ans >= 0 && t > CAPS[ans].e) return -1;
+      return ans;
+    }
+    function paintCap(){
+      if (!capEl || !CAPS.length) return;
+      var i = capAt(v.currentTime);
+      if (i === capIdx) return;
+      capIdx = i;
+      if (i < 0){ capEl.classList.remove('on'); return; }
+      capIn.textContent = CAPS[i].t;
+      capEl.classList.add('on');
+      capEl.classList.remove('pop');
+      void capEl.offsetWidth;
+      capEl.classList.add('pop');
+    }
     function sync(){
       var p = DUR ? (v.currentTime/DUR*100) : 0;
       fill.style.width = p + '%';
@@ -772,6 +795,7 @@
       timeEl.textContent = fmt(v.currentTime) + ' / ' + fmt(DUR);
       bPlay.innerHTML = fmtIcon(v.paused);
       big.classList.toggle('hide', !v.paused);
+      paintCap();
       var idx = -1;
       chs.forEach(function(c,i){ if (v.currentTime >= c.t - 0.4) idx = i; });
       if (idx !== cur){
