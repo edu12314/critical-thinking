@@ -1,6 +1,6 @@
 # Critical Thinking — study site
 
-A study site for the Critical Thinking course, made by Mohamed Saad.
+A study site for the Critical Thinking course, made by Eto.Edu - Mohammed Saad.
 
 - Seven chapter pages: definitions, lists, tables and the traps the exam sets
 - A question bank drawn from the course content and the professor's past papers

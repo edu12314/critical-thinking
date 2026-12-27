@@ -75,7 +75,7 @@
         '<h3>'+esc(c.ar)+'</h3><p class="sub">'+esc(c.en)+'</p></a>';
     });
     h += '</div>';
-    h += '<div class="credit">إعداد <b>محمد سعد</b></div>';
+    h += '<div class="credit"><span class="by">Made By Eto.Edu - Mohammed Saad</span><span class="cr">© 2026 جميع الحقوق محفوظة</span></div>';
     root.innerHTML = h;
     barT.innerHTML = '<b>التفكير النقدي</b>';
     barB.classList.add('hide');
