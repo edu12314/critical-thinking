@@ -744,7 +744,7 @@
     } catch(e){}
     muteIcon();
 
-    var ccOn = store.get('cc', true) !== false;
+    var ccOn = store.get('cc', false) === true;
     var bCC = document.getElementById('bCC');
     function paintCC(){
       if (!bCC) return;
