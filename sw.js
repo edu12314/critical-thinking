@@ -1,4 +1,4 @@
-const CACHE = 'ct-v42';
+const CACHE = 'ct-v43';
 const CORE = ['./', 'index.html', 'assets/style.css', 'assets/app.js', 'assets/solve.js',
               'data/chapters.js', 'data/quiz.js', 'data/solutions.js', 'data/badwords.js', 'assets/filter.js', 'assets/sync.js', 'data/sheet.js',
               'data/captions.js', 'data/video.js', 'data/figs.js', 'manifest.json', 'assets/app-shot.png',
