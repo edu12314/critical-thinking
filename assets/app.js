@@ -359,7 +359,7 @@
          '<button class="chip" data-f="deck">على الفصول</button>'+
          '<button class="chip" data-f="papers">الكويزات</button></div>';
     h += '<div class="chips" id="chips"><button class="chip on" data-f="all">الكل</button>';
-    C.chapters.forEach(function(c){ h += '<button class="chip num" data-f="'+c.id+'">'+c.id+'</button>'; });
+    (C.qchapters||C.chapters).forEach(function(c){ h += '<button class="chip num" data-f="'+c.id+'">'+c.id+'</button>'; });
     h += '</div><div id="qlist"></div>';
     root.innerHTML = h;
     barT.innerHTML = '<b>بنك الأسئلة</b>';
@@ -380,9 +380,9 @@
       list.map(function(q,idx){
         return '<div class="q" data-a="'+q.a+'">'+
           '<span class="qn">Q'+(idx+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
-          '<p class="qt">'+esc(q.q)+'</p>'+
+          '<p class="qt" dir="ltr">'+esc(q.q)+'</p>'+
           q.opts.map(function(o,i){
-            return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
+            return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span dir="ltr">'+esc(stripLetter(o))+'</span></button>';
           }).join('')+
           (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
           (solOf(q)?'<button class="solbtn">اشرحلي الحل</button><div class="sol" hidden>'+solHTML(solOf(q),q)+'</div>':'')+
@@ -469,7 +469,7 @@
       '<button class="chip" data-v="all">كل الأسئلة</button></div>';
     h += '<p class="eyebrow" style="margin:20px 0 10px">الفصول</p>';
     h += '<div class="chips" id="exC"><button class="chip on" data-v="all">كل الفصول</button>'+
-      C.chapters.map(function(c){ return '<button class="chip num" data-v="'+c.id+'">'+c.id+'</button>'; }).join('')+'</div>';
+      (C.qchapters||C.chapters).map(function(c){ return '<button class="chip num" data-v="'+c.id+'">'+c.id+'</button>'; }).join('')+'</div>';
     h += '<button class="btn" id="exStart" style="margin-top:22px">ابدأ الامتحان</button>';
     var sw = (store.get('wrong', []) || []).filter(function(i){ return i>=0 && i<C.quiz.length; });
     if(sw.length) h += '<button class="btn ghost" id="exWrong" style="margin-top:10px">راجع اللي غلطت فيه <span dir="ltr">('+sw.length+')</span></button>';
@@ -643,21 +643,23 @@
   }
 
   /* ---------- every question ---------- */
+  function stripLetter(o){ return String(o).replace(/^\s*[A-F][\).]\s+/,''); }
   function allq(){
     var Q = C.quiz || [];
     var by = {};
     Q.forEach(function(q,i){ (by[q.ch]=by[q.ch]||[]).push(i); });
-    var h = '<div class="chead"><span class="kicker">All questions</span><h1>كل أسئلة الكويز</h1>'+
-      '<p class="sub-ar">'+Q.length+' سؤال &middot; مقسّمين على '+Object.keys(by).length+' فصول</p></div>';
+    var h = '<div class="chead"><span class="kicker">Quiz papers</span><h1>أسئلة الكويزات</h1>'+
+      '<p class="sub-ar">'+Q.length+' سؤال من كويزات الدكتور &middot; '+Object.keys(by).length+' أجزاء</p></div>';
     Object.keys(by).sort(function(a,b){return a-b;}).forEach(function(ch){
-      h += '<h2 class="aq-h">فصل '+ch+' <span class="aq-n">'+by[ch].length+' سؤال</span></h2>';
+      var lbl = (C.qchapters||[]).filter(function(x){return String(x.id)===String(ch);})[0];
+      h += '<h2 class="aq-h">'+(lbl?esc(lbl.ar):'فصل '+ch)+' <span class="aq-n">'+by[ch].length+' سؤال</span></h2>';
       by[ch].forEach(function(i){
         var q = Q[i], L = 'ABCDEF';
         h += '<div class="aq">';
-        h += '<div class="aq-q"><span class="aq-i">'+(i+1)+'</span><span class="aq-t">'+esc(q.q)+'</span></div>';
+        h += '<div class="aq-q"><span class="aq-i">'+(i+1)+'</span><span class="aq-t" dir="ltr">'+esc(q.q)+'</span></div>';
         h += '<div class="aq-o">'+q.opts.map(function(o,k){
           var on = (k===q.a);
-          return '<div class="aq-op'+(on?' on':'')+'"><b>'+L[k]+')</b> <span class="aq-t">'+esc(o)+'</span></div>';
+          return '<div class="aq-op'+(on?' on':'')+'"><b>'+L[k]+')</b> <span class="aq-t">'+esc(stripLetter(o))+'</span></div>';
         }).join('')+'</div>';
         var sol = solOf(q);
         if(sol) h += '<button class="solbtn" data-aq="'+i+'">اشرحلي الحل</button><div class="sol" hidden data-aqs="'+i+'">'+solHTML(sol,q)+'</div>';
