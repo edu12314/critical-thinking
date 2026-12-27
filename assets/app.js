@@ -959,6 +959,7 @@
     var cNm   = document.getElementById('vcomName');
     var cErr  = document.getElementById('vcomErr');
     var stars = 0;
+    var posting = false;
 
     cNm.value = store.get('vname', '') || '';
     function say(t){ cErr.textContent = t || ''; cErr.classList.toggle('on', !!t); }
@@ -1031,8 +1032,11 @@
 
     var remote = [];
     function allReviews(){
-      var local = reviews().filter(function(r){ return !r.synced; });
-      return remote.concat(local).sort(function(a,b){ return (a.at||0) - (b.at||0); });
+      var seen = {}, out = [];
+      function add(r){ if(r && !seen[r.at]){ seen[r.at] = 1; out.push(r); } }
+      remote.forEach(add);
+      reviews().filter(function(r){ return !r.synced; }).forEach(add);
+      return out.sort(function(a,b){ return (a.at||0) - (b.at||0); });
     }
     function reviews(){ var a = store.get('vreviews', []); return Array.isArray(a) ? a : []; }
     function saveReviews(a){ store.set('vreviews', a); }
@@ -1057,6 +1061,7 @@
       if(d){ var a = reviews(); a.splice(parseInt(d.getAttribute('data-i'), 10), 1); saveReviews(a); paintReviews(); }
     });
     function addReview(){
+      if(posting) return;
       var txt = (cIn.value || '').trim();
       var nm  = (cNm.value || '').trim().replace(/\s+/g, ' ');
       say('');
@@ -1079,11 +1084,15 @@
       saveReviews(a);
       cIn.value = ''; stars = 0; paintStars(); paintReviews();
       if(window.CTSync && window.CTSync.enabled()){
+        posting = true;
         window.CTSync.add(rec).then(function(ok){
+          posting = false;
           if(!ok) return;
-          rec.synced = true; saveReviews(reviews());
+          var b = reviews();
+          for(var i = 0; i < b.length; i++){ if(b[i].at === rec.at) b[i].synced = true; }
+          saveReviews(b);
           return window.CTSync.load().then(function(list){ remote = list; paintReviews(); });
-        });
+        }).catch(function(){ posting = false; });
       }
     }
     cAdd.addEventListener('click', addReview);
