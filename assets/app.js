@@ -98,6 +98,67 @@
     drawer.setAttribute('aria-hidden', v ? 'false' : 'true');
     document.body.style.overflow = v ? 'hidden' : '';
   }
+  /* ---------- swipe the drawer ---------- */
+  (function(){
+    var sx = 0, sy = 0, dx = 0, dir = null, dragging = false, t0 = 0, suppress = false, pid = null;
+    function reset(){
+      dragging = false; dx = 0; dir = null;
+      drawer.style.transition = '';
+      drawer.style.transform = '';
+    }
+    drawer.addEventListener('pointerdown', function(e){
+      if(!drawer.classList.contains('open')) return;
+      sx = e.clientX; sy = e.clientY; dx = 0; dir = null; t0 = Date.now();
+      dragging = true; pid = e.pointerId;
+      drawer.style.transition = 'none';
+      try{ drawer.setPointerCapture(pid); }catch(err){}
+    });
+    drawer.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var mx = e.clientX - sx, my = e.clientY - sy;
+      if(!dir){
+        if(Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        dir = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      }
+      if(dir !== 'x') return;
+      dx = Math.max(0, mx);
+      if(dx > 6) suppress = true;
+      drawer.style.transform = 'translateX(' + dx + 'px)';
+    });
+    function end(){
+      if(!dragging) return;
+      var w = drawer.offsetWidth || 300;
+      var fast = (Date.now() - t0) < 320 && dx > 34;
+      var shouldClose = dx > Math.min(96, w * 0.32) || fast;
+      try{ drawer.releasePointerCapture(pid); }catch(err){}
+      reset();
+      if(shouldClose){ openDrawer(false); setTimeout(function(){ suppress = false; }, 350); }
+      else setTimeout(function(){ suppress = false; }, 60);
+    }
+    drawer.addEventListener('pointerup', end);
+    drawer.addEventListener('pointercancel', end);
+    drawer.addEventListener('click', function(e){
+      if(suppress){ suppress = false; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    /* pull in from the right edge */
+    var ex = 0, ey = 0, edge = false;
+    document.addEventListener('pointerdown', function(e){
+      edge = false;
+      if(drawer.classList.contains('open')) return;
+      if(e.target.closest('#drawer') || e.target.closest('#menuBtn')) return;
+      if(e.clientX < window.innerWidth - 28) return;
+      edge = true; ex = e.clientX; ey = e.clientY;
+    }, true);
+    document.addEventListener('pointermove', function(e){
+      if(!edge) return;
+      var mx = e.clientX - ex, my = e.clientY - ey;
+      if(mx < -48 && Math.abs(mx) > Math.abs(my) * 1.6){ edge = false; openDrawer(true); }
+    }, true);
+    document.addEventListener('pointerup', function(){ edge = false; }, true);
+    document.addEventListener('pointercancel', function(){ edge = false; }, true);
+  })();
+
   var drQ = document.getElementById('drQ');
   if(drQ){
     drQ.addEventListener('input', function(){ runSearch(drQ.value); });
