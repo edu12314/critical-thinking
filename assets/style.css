@@ -824,3 +824,23 @@ html[data-theme="light"] body{
 .sv-explain ul{margin:0;padding-inline-start:18px;color:var(--fg-2)}
 .sv-explain li{margin-bottom:7px}
 .sv-explain li b{color:var(--bad);font-family:'Inter',sans-serif;margin-inline-end:5px}
+
+/* solve with me — chapter picker, progress, type-in */
+.sv-chaps{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:none}
+.sv-chaps::-webkit-scrollbar{display:none}
+.sv-cp{flex:0 0 auto;padding:8px 14px;border-radius:30px;background:var(--ink-2);
+  border:1px solid var(--line);color:var(--fg-2);font-size:13.5px;white-space:nowrap}
+.sv-cp i{font-style:normal;color:var(--fg-3);font-family:'Inter',sans-serif;font-size:11px;margin-inline-start:3px}
+.sv-cp.on{background:var(--acc-soft);border-color:var(--acc-line);color:var(--acc);font-weight:600}
+.sv-prog{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sv-bar{flex:1;height:5px;border-radius:4px;background:var(--ink-3);overflow:hidden}
+.sv-bar i{display:block;height:100%;background:var(--acc);border-radius:4px;transition:width .3s}
+.sv-count{font-family:'Inter',sans-serif;font-size:11.5px;color:var(--fg-3)}
+.sv-streak{font-size:11.5px;color:var(--acc);white-space:nowrap}
+.sv-type{display:flex;gap:7px;margin-bottom:14px}
+.sv-type input{flex:1;min-width:0;background:var(--ink-2);border:1px solid var(--line-2);
+  border-radius:var(--r-s);padding:10px 12px;color:var(--fg);font-family:'Inter',sans-serif;font-size:14px}
+.sv-type input:focus{outline:none;border-color:var(--acc-line)}
+.sv-type button{flex:0 0 auto;padding:0 16px;border-radius:var(--r-s);background:var(--ink-3);
+  border:1px solid var(--line-2);color:var(--fg);font-size:13.5px}
+.sv-actions{flex-wrap:wrap}
