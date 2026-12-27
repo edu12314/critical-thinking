@@ -162,8 +162,6 @@
     document.addEventListener('touchend', function(){ edge = false; });
   })();
 
-  })();
-
   var drQ = document.getElementById('drQ');
   if(drQ){
     drQ.addEventListener('input', function(){ runSearch(drQ.value); });
