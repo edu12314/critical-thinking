@@ -728,3 +728,4 @@ ul.wl li b{position:absolute;right:0;top:0;color:var(--bad);font-family:'Inter',
 .vav-l{background:var(--ink-3);color:var(--fg-2);font-size:13px;font-weight:700;
   font-family:'Inter',sans-serif;border-radius:50%;display:grid;place-items:center}
 .vav svg{display:block;border-radius:50%}
+.drawer{touch-action:pan-y}

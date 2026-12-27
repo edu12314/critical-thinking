@@ -101,63 +101,67 @@
   }
   /* ---------- swipe the drawer ---------- */
   (function(){
-    var sx = 0, sy = 0, dx = 0, dir = null, dragging = false, t0 = 0, suppress = false, pid = null;
-    function reset(){
-      dragging = false; dx = 0; dir = null;
-      drawer.style.transition = '';
-      drawer.style.transform = '';
-    }
-    drawer.addEventListener('pointerdown', function(e){
+    var sx = 0, sy = 0, dx = 0, dir = null, dragging = false, t0 = 0, suppress = false;
+    function width(){ return drawer.offsetWidth || 300; }
+    function begin(x, y){
       if(!drawer.classList.contains('open')) return;
-      sx = e.clientX; sy = e.clientY; dx = 0; dir = null; t0 = Date.now();
-      dragging = true; pid = e.pointerId;
+      sx = x; sy = y; dx = 0; dir = null; dragging = true; t0 = Date.now();
       drawer.style.transition = 'none';
-      try{ drawer.setPointerCapture(pid); }catch(err){}
-    });
-    drawer.addEventListener('pointermove', function(e){
+    }
+    function move(x, y){
       if(!dragging) return;
-      var mx = e.clientX - sx, my = e.clientY - sy;
+      var mx = x - sx, my = y - sy;
       if(!dir){
-        if(Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        if(Math.abs(mx) < 6 && Math.abs(my) < 6) return;
         dir = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
       }
       if(dir !== 'x') return;
       dx = Math.max(0, mx);
       if(dx > 6) suppress = true;
       drawer.style.transform = 'translateX(' + dx + 'px)';
-    });
+    }
     function end(){
       if(!dragging) return;
-      var w = drawer.offsetWidth || 300;
-      var fast = (Date.now() - t0) < 320 && dx > 34;
-      var shouldClose = dx > Math.min(96, w * 0.32) || fast;
-      try{ drawer.releasePointerCapture(pid); }catch(err){}
-      reset();
-      if(shouldClose){ openDrawer(false); setTimeout(function(){ suppress = false; }, 350); }
-      else setTimeout(function(){ suppress = false; }, 60);
+      var fast = (Date.now() - t0) < 340 && dx > 34;
+      var close = dx > Math.min(96, width() * 0.3) || fast;
+      dragging = false; dx = 0; dir = null;
+      drawer.style.transition = '';
+      drawer.style.transform = '';
+      if(close) openDrawer(false);
+      setTimeout(function(){ suppress = false; }, 320);
     }
-    drawer.addEventListener('pointerup', end);
-    drawer.addEventListener('pointercancel', end);
+    drawer.addEventListener('touchstart', function(e){
+      if(e.touches.length === 1) begin(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    drawer.addEventListener('touchmove', function(e){
+      if(e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    drawer.addEventListener('touchend', end);
+    drawer.addEventListener('touchcancel', end);
+    drawer.addEventListener('mousedown', function(e){ begin(e.clientX, e.clientY); });
+    document.addEventListener('mousemove', function(e){ if(dragging) move(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function(){ if(dragging) end(); });
     drawer.addEventListener('click', function(e){
       if(suppress){ suppress = false; e.preventDefault(); e.stopPropagation(); }
     }, true);
 
     /* pull in from the right edge */
     var ex = 0, ey = 0, edge = false;
-    document.addEventListener('pointerdown', function(e){
+    document.addEventListener('touchstart', function(e){
       edge = false;
-      if(drawer.classList.contains('open')) return;
-      if(e.target.closest('#drawer') || e.target.closest('#menuBtn')) return;
-      if(e.clientX < window.innerWidth - 28) return;
-      edge = true; ex = e.clientX; ey = e.clientY;
-    }, true);
-    document.addEventListener('pointermove', function(e){
-      if(!edge) return;
-      var mx = e.clientX - ex, my = e.clientY - ey;
+      if(drawer.classList.contains('open') || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      if(t.clientX < window.innerWidth - 30) return;
+      edge = true; ex = t.clientX; ey = t.clientY;
+    }, { passive: true });
+    document.addEventListener('touchmove', function(e){
+      if(!edge || e.touches.length !== 1) return;
+      var t = e.touches[0], mx = t.clientX - ex, my = t.clientY - ey;
       if(mx < -48 && Math.abs(mx) > Math.abs(my) * 1.6){ edge = false; openDrawer(true); }
-    }, true);
-    document.addEventListener('pointerup', function(){ edge = false; }, true);
-    document.addEventListener('pointercancel', function(){ edge = false; }, true);
+    }, { passive: true });
+    document.addEventListener('touchend', function(){ edge = false; });
+  })();
+
   })();
 
   var drQ = document.getElementById('drQ');
