@@ -656,6 +656,388 @@
         '<span class="vd">'+fmt(c.t)+(len?' &middot; '+fmt(len):'')+'</span></button>';
     });
     h += '</div>';
+
+    h += '<div class="pnav">';
+    if(i>0) h += '<a href="#/ch/'+C.chapters[i-1].id+'"><span class="lbl">السابق</span><span class="tt">'+esc(C.chapters[i-1].ar)+'</span></a>';
+    if(i<C.chapters.length-1) h += '<a class="next" href="#/ch/'+C.chapters[i+1].id+'"><span class="lbl">التالي</span><span class="tt">'+esc(C.chapters[i+1].ar)+'</span></a>';
+    else h += '<a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a>';
+    h += '</div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>'+esc(c.ar)+'</b>';
+    barB.classList.remove('hide');
+    buildNav('ch'+c.id);
+    var rb = document.getElementById('readBtn');
+    rb.addEventListener('click', function(){
+      var r = store.get('read',{});
+      r[c.id] = !r[c.id];
+      store.set('read', r);
+      rb.setAttribute('data-on', r[c.id]?1:0);
+      rb.innerHTML = r[c.id]?'&#10003; خلصت الفصل':'علّمه كمقروء';
+      buildNav('ch'+c.id);
+    });
+  }
+
+  /* ---------- quiz ---------- */
+  var qCh = 'all', qGrp = 'all';
+  function quiz(){
+    var h = '<div class="chead"><span class="kicker">Question bank</span><h1>بنك الأسئلة</h1></div>';
+    if(qSearch){
+      h += '<div class="sbar">بتحسب على: <b dir="ltr">'+esc(qSearch)+'</b>'+
+           '<button class="chip" id="qClear" style="margin-right:10px">امسح</button></div>';
+    }
+    h += '<div class="chips" id="grp"><button class="chip on" data-f="all">الكل</button>'+
+         '<button class="chip" data-f="deck">على الفصول</button>'+
+         '<button class="chip" data-f="papers">الكويزات</button></div>';
+    h += '<div class="chips" id="chips"><button class="chip on" data-f="all">الكل</button>';
+    C.chapters.forEach(function(c){ h += '<button class="chip num" data-f="'+c.id+'">'+c.id+'</button>'; });
+    h += '</div><div id="qlist"></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>بنك الأسئلة</b>';
+    barB.classList.remove('hide');
+    buildNav('quiz');
+
+    function paint(){
+      var list = C.quiz.filter(function(q){
+        if(qSearch && q.q.toLowerCase().indexOf(qSearch)<0) return false;
+        if(qCh!=='all' && String(q.ch)!==String(qCh)) return false;
+        if(qGrp==='deck') return !isPaper(q.src);
+        if(qGrp==='papers') return isPaper(q.src);
+        return true;
+      });
+      var el = document.getElementById('qlist');
+      if(!list.length){ el.innerHTML = '<div class="center">مفيش أسئلة هنا لسه.</div>'; return; }
+      el.innerHTML = '<div class="qcount" style="margin-bottom:12px">'+list.length+' سؤال</div>' +
+      list.map(function(q,idx){
+        return '<div class="q" data-a="'+q.a+'">'+
+          '<span class="qn">Q'+(idx+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
+          '<p class="qt">'+esc(q.q)+'</p>'+
+          q.opts.map(function(o,i){
+            return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
+          }).join('')+
+          (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
+          (solOf(q)?'<button class="solbtn">اشرحلي الحل</button><div class="sol" hidden>'+solHTML(solOf(q))+'</div>':'')+
+        '</div>';
+      }).join('');
+    }
+    paint();
+    var qc = document.getElementById('qClear');
+    if(qc) qc.addEventListener('click', function(){ qSearch=''; quiz(); });
+
+    function wire(id, setter){
+      document.getElementById(id).addEventListener('click', function(e){
+        var b = e.target.closest('.chip'); if(!b) return;
+        setter(b.getAttribute('data-f'));
+        [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+        paint();
+      });
+    }
+    wire('grp', function(v){ qGrp=v; });
+    wire('chips', function(v){ qCh=v; });
+
+    document.getElementById('qlist').addEventListener('click', function(e){
+      var sb = e.target.closest('.solbtn');
+      if(sb){
+        var box = sb.nextElementSibling;
+        if(box.hasAttribute('hidden')){ box.removeAttribute('hidden'); sb.textContent='اقفل الشرح'; }
+        else { box.setAttribute('hidden',''); sb.textContent='اشرحلي الحل'; }
+        return;
+      }
+      var o = e.target.closest('.opt'); if(!o) return;
+      var q = o.closest('.q'); if(q.classList.contains('answered')) return;
+      var a = +q.getAttribute('data-a'), i = +o.getAttribute('data-i');
+      q.classList.add('answered');
+      var opts = q.querySelectorAll('.opt');
+      opts[a].classList.add('correct');
+      if(i!==a) o.classList.add('wrong');
+    });
+  }
+
+  /* ---------- worked solutions ---------- */
+  function solOf(q){
+    var idx = C.quiz.indexOf(q);
+    var S = C.solutions || {};
+    return S[idx] || S[String(idx)] || null;
+  }
+  function solHTML(sol){
+    if(!sol) return '';
+    var wrong = sol.wrong || {};
+    var wl = Object.keys(wrong).sort().map(function(k){
+      return '<li><b>'+esc(k)+'</b> '+esc(wrong[k])+'</li>';
+    }).join('');
+    var h = '';
+    if(sol.mean) h += '<div class="solh"><span class="k">السؤال بيسأل عن</span><p>'+esc(sol.mean)+'</p></div>';
+    if(sol.how)  h += '<div class="solh"><span class="k">إزاي تفكر</span><p>'+esc(sol.how)+'</p></div>';
+    if(sol.why)  h += '<div class="solh"><span class="k">ليه دي الصح</span><p>'+esc(sol.why)+'</p></div>';
+    if(wl)       h += '<div class="solh"><span class="k">وليه الباقي غلط</span><ul class="wl">'+wl+'</ul></div>';
+    return h;
+  }
+
+  /* ---------- mock exam ---------- */
+  var ex = null, exTimer = null, qSearch = '';
+  function stopExamTimer(){ if(exTimer){ clearInterval(exTimer); exTimer = null; } }
+  function fmtT(s){ var m = Math.floor(s/60), r = s%60; return (m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+
+  function exam(){
+    if(ex && !ex.done) return examRun();
+    return examSetup();
+  }
+
+  function examSetup(){
+    stopExamTimer(); ex = null;
+    var h = '<div class="chead"><span class="kicker">Mock exam</span><h1>امتحان تجريبي</h1>'+
+      '<p class="en-t">Random questions, no answers until the end</p></div>';
+    h += '<p class="eyebrow" style="margin:0 0 10px">عدد الأسئلة</p>';
+    h += '<div class="chips" id="exN">'+
+      '<button class="chip" data-v="10">10</button>'+
+      '<button class="chip on" data-v="20">20</button>'+
+      '<button class="chip" data-v="30">30</button>'+
+      '<button class="chip" data-v="all">كل الأسئلة</button></div>';
+    h += '<p class="eyebrow" style="margin:20px 0 10px">الفصول</p>';
+    h += '<div class="chips" id="exC"><button class="chip on" data-v="all">كل الفصول</button>'+
+      C.chapters.map(function(c){ return '<button class="chip num" data-v="'+c.id+'">'+c.id+'</button>'; }).join('')+'</div>';
+    h += '<button class="btn" id="exStart" style="margin-top:22px">ابدأ الامتحان</button>';
+    var sw = (store.get('wrong', []) || []).filter(function(i){ return i>=0 && i<C.quiz.length; });
+    if(sw.length) h += '<button class="btn ghost" id="exWrong" style="margin-top:10px">راجع اللي غلطت فيه <span dir="ltr">('+sw.length+')</span></button>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>امتحان تجريبي</b>'; barB.classList.remove('hide'); buildNav('exam');
+    var n = '20', ch = 'all';
+    document.getElementById('exN').addEventListener('click', function(e){
+      var b = e.target.closest('.chip'); if(!b) return; n = b.getAttribute('data-v');
+      [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+    });
+    document.getElementById('exC').addEventListener('click', function(e){
+      var b = e.target.closest('.chip'); if(!b) return; ch = b.getAttribute('data-v');
+      [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+    });
+    var ew = document.getElementById('exWrong');
+    if(ew) ew.addEventListener('click', function(){
+      var sw = (store.get('wrong', []) || []).filter(function(i){ return i>=0 && i<C.quiz.length; });
+      if(!sw.length) return;
+      ex = { list: sw.map(function(i){ return C.quiz[i]; }), i:0, ans:[], t0:Date.now(), done:false };
+      examRun();
+    });
+    document.getElementById('exStart').addEventListener('click', function(){
+      var pool = C.quiz.filter(function(q){ return ch==='all' || String(q.ch)===String(ch); }).slice();
+      for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
+      var count = n==='all' ? pool.length : Math.min(+n, pool.length);
+      ex = { list: pool.slice(0,count), i:0, ans:[], t0:Date.now(), done:false };
+      examRun();
+    });
+  }
+
+  function examRun(){
+    stopExamTimer();
+    var q = ex.list[ex.i], total = ex.list.length;
+    var h = '<div class="exbar">'+
+      '<span class="exn" dir="ltr">'+(ex.i+1)+' / '+total+'</span>'+
+      '<span class="exline"><i style="width:'+Math.round(ex.i/total*100)+'%"></i></span>'+
+      '<span class="extime" id="exTime" dir="ltr">00:00</span></div>';
+    h += '<div class="q" id="exq">'+
+      '<span class="qn">Q'+(ex.i+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
+      '<p class="qt">'+esc(q.q)+'</p>'+
+      q.opts.map(function(o,i){ return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>'; }).join('')+
+      '</div>';
+    h += '<div class="exfoot"><button class="btn" id="exNext" disabled>'+
+         (ex.i===total-1?'خلاص، شوف النتيجة':'التالي')+'</button>'+
+         '<button class="btn ghost" id="exQuit">وقف</button></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>سؤال '+(ex.i+1)+' من '+total+'</b>';
+    barB.classList.remove('hide'); buildNav('exam');
+
+    var picked = ex.ans[ex.i];
+    if(picked!==undefined && picked!==null){
+      [].forEach.call(document.querySelectorAll('#exq .opt'), function(o){
+        if(+o.getAttribute('data-i')===picked) o.classList.add('pick');
+      });
+      document.getElementById('exNext').disabled = false;
+    }
+
+    document.getElementById('exq').addEventListener('click', function(e){
+      var o = e.target.closest('.opt'); if(!o) return;
+      var i = +o.getAttribute('data-i');
+      ex.ans[ex.i] = i;
+      [].forEach.call(this.querySelectorAll('.opt'), function(x){ x.classList.toggle('pick', x===o); });
+      document.getElementById('exNext').disabled = false;
+    });
+    document.getElementById('exNext').addEventListener('click', function(){
+      if(ex.i < total-1){ ex.i++; examRun(); } else { examDone(); }
+    });
+    document.getElementById('exQuit').addEventListener('click', function(){
+      if(confirm('تحب تسيب الامتحان وتشوف النتيجة؟')){ examDone(); }
+    });
+
+    var t = document.getElementById('exTime');
+    function tick(){ var el=document.getElementById('exTime'); if(el) el.textContent = fmtT(Math.floor((Date.now()-ex.t0)/1000)); }
+    tick(); exTimer = setInterval(tick, 1000);
+  }
+
+  function examDone(){
+    stopExamTimer();
+    var total = ex.list.length, right = 0, wrong = [];
+    ex.list.forEach(function(q,i){
+      if(ex.ans[i]===q.a) right++; else wrong.push({ q:q, i:i, pick:ex.ans[i] });
+    });
+    var secs = Math.floor((Date.now()-ex.t0)/1000), pct = Math.round(right/total*100);
+    ex.done = true;
+    try { store.set('wrong', wrong.map(function(w){ return C.quiz.indexOf(w.q); }).filter(function(i){ return i>=0; })); } catch(e){}
+    var h = '<div class="chead"><span class="kicker">Result</span><h1 dir="ltr">'+right+' / '+total+'</h1>'+
+      '<p class="en-t">'+pct+'% &middot; '+fmtT(secs)+'</p></div>';
+    h += '<div class="scorebar"><i style="width:'+pct+'%"></i></div>';
+    if(!wrong.length){ h += '<p class="okmsg">كلهم صح. جامد.</p>'; }
+    else {
+      h += '<p class="eyebrow" style="margin:24px 0 12px">الغلط ('+wrong.length+')</p>';
+      h += wrong.map(function(w){
+        var q = w.q;
+        return '<div class="q answered">'+
+          '<span class="qn">Q'+(w.i+1)+(q.src?' &middot; '+esc(q.src):'')+'</span>'+
+          '<p class="qt">'+esc(q.q)+'</p>'+
+          q.opts.map(function(o,i){
+            var cls = i===q.a ? 'opt correct' : (i===w.pick ? 'opt wrong' : 'opt');
+            return '<button class="'+cls+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
+          }).join('')+
+          (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
+          (solOf(q)?'<div class="sol open">'+solHTML(solOf(q))+'</div>':'')+
+          '</div>';
+      }).join('');
+    }
+    h += '<div class="exfoot"><button class="btn" id="exAgain">امتحان تاني</button>'+
+         '<button class="btn ghost" id="exHome">الرئيسية</button></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>النتيجة</b>'; barB.classList.remove('hide'); buildNav('exam');
+    document.getElementById('exAgain').addEventListener('click', function(){ ex=null; examSetup(); });
+    document.getElementById('exHome').addEventListener('click', function(){ ex=null; location.hash='#/'; });
+  }
+
+  /* ---------- search ---------- */
+  var searchIdx = null;
+  function buildIdx(){
+    if(searchIdx) return searchIdx;
+    searchIdx = C.chapters.map(function(c){
+      var txt = c.blocks.map(function(b){
+        var parts = [b.ar||'', b.en||'', b.term||'', b.body||''];
+        if(b.items) parts.push(b.items.join(' '));
+        if(b.head) parts.push(b.head.join(' '));
+        if(b.rows) parts.push(b.rows.map(function(r){ return r.join(' '); }).join(' '));
+        if(b.cols) parts.push(b.cols.map(function(x){ return x.h+' '+x.items.join(' '); }).join(' '));
+        return parts.join(' ');
+      }).join(' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+      return { id:c.id, ar:c.ar, en:c.en, txt:txt };
+    });
+    return searchIdx;
+  }
+
+  function runSearch(v){
+    v = (v||'').trim().toLowerCase();
+    if(v.length < 2){ buildNav(curView); return; }
+    var out = '', n = 0;
+    buildIdx().forEach(function(c){
+      var hay = (c.ar+' '+c.en+' '+c.txt).toLowerCase();
+      var at = hay.indexOf(v);
+      if(at < 0) return;
+      var src = (c.ar+' '+c.en+' '+c.txt);
+      var i = src.toLowerCase().indexOf(v);
+      var snip = i>=0 ? src.substr(Math.max(0,i-24), 80).replace(/\s+/g,' ').trim() : '';
+      n++;
+      out += '<a class="dr-link sr" href="#/ch/'+c.id+'"><span class="n">'+c.id+'</span>'+
+             '<span class="t">'+esc(c.ar)+'<span class="sn">'+esc(snip)+'</span></span></a>';
+    });
+    C.quiz.forEach(function(q){
+      if(q.q.toLowerCase().indexOf(v) >= 0){
+        n++;
+        out += '<a class="dr-link sr" href="#/quiz" data-s="'+esc(v)+'"><span class="n">Q</span>'+
+               '<span class="t" dir="ltr" style="text-align:left">'+esc(q.q.slice(0,70))+
+               '<span class="sn" dir="rtl" style="text-align:right">سؤال في بنك الأسئلة</span></span></a>';
+      }
+    });
+    drNav.innerHTML = '<div class="dr-sec">'+(n?n+' نتيجة':'مفيش نتائج')+'</div>'+out;
+  }
+
+  /* ---------- sheet ---------- */
+  function sheet(){
+    var h = '<div class="chead"><span class="kicker">Last sheet</span><h1>الورقة الأخيرة</h1></div>';
+    h += C.sheet.map(function(s){
+      return '<div class="sheet-sec'+(s.inline?' inline':'')+'"><h2>'+esc(s.ar)+' <span class="en">'+esc(s.en)+'</span></h2><ul>'+
+        s.items.map(function(it){ return '<li>'+it+'</li>'; }).join('')+
+      '</ul></div>';
+    }).join('');
+    h += '<div class="pnav"><a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>الورقة الأخيرة</b>';
+    barB.classList.remove('hide');
+    buildNav('sheet');
+  }
+
+  /* ---------- video ---------- */
+  function video(){
+    var V = C.video;
+    if(!V || !V.src){ root.innerHTML='<div class="center">الفيديو لسه بيتعمل.</div>'; return; }
+    var chs = V.chapters || [];
+    var h = '<div class="chead"><span class="kicker">Watch</span><h1>فيديو الملخص</h1>'+
+      '<p class="sub-ar">'+esc(V.len||'')+' &middot; سبع فصول</p></div>';
+    h += '<div class="pl" id="pl">'+
+      '<video id="vid" playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
+      '<source src="'+esc(V.src)+'" type="video/mp4"></video>'+
+      '<div class="pl-load" id="plLoad"></div>'+
+      '<button class="pl-big" id="bigPlay" aria-label="تشغيل"><span>'+ICO.play+'</span></button>'+
+      '<div class="pl-ctl" id="plCtl">'+
+        '<div class="pl-bar" id="plBar">'+
+          '<div class="pl-track">'+
+            '<div class="pl-buf" id="plBuf"></div>'+
+            '<div class="pl-fill" id="plFill"></div>'+
+            '<div class="pl-marks" id="plMarks"></div>'+
+            '<div class="pl-knob" id="plKnob"></div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="pl-row">'+
+          '<button class="pl-btn pl-play" id="bPlay" aria-label="تشغيل">'+ICO.play+'</button>'+
+          '<button class="pl-btn pl-skip" id="bBack" aria-label="ارجع 15">'+ICO.back+'<i>15</i></button>'+
+          '<button class="pl-btn pl-skip" id="bFwd" aria-label="قدم 15">'+ICO.fwd+'<i>15</i></button>'+
+          '<div class="pl-vol">'+
+            '<button class="pl-btn" id="bMute" aria-label="الصوت">'+ICO.vol+'</button>'+
+            '<input class="pl-rng" id="volR" type="range" min="0" max="1" step="0.02" value="1" aria-label="مستوى الصوت">'+
+          '</div>'+
+          '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
+          '<span class="pl-sp"></span>'+
+          '<button class="pl-btn pl-rate" id="bRate" aria-label="سرعة التشغيل">1x</button>'+
+          '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">'+ICO.full+'</button>'+
+        '</div>'+
+        '<div class="pl-menu" id="plMenu">'+
+          '<div class="pl-menu-h">سرعة التشغيل</div>'+
+          [0.5,0.75,1,1.25,1.5,1.75,2].map(function(r){
+            return '<button data-r="'+r+'"'+(r===1?' class="on"':'')+'>'+(r===1?'عادي':r+'x')+'</button>';
+          }).join('')+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+    h += '<div class="vlist" id="vlist">';
+    chs.forEach(function(c,i){
+      var next = chs[i+1] ? chs[i+1].t : null;
+      var len = next ? next - c.t : null;
+      h += '<button class="vrow" data-t="'+c.t+'" data-i="'+i+'">'+
+        '<span class="vn">'+String(i+1).padStart(2,'0')+'</span>'+
+        '<span class="vt">'+esc(c.label.replace(/^\d+\.\s*/,''))+'</span>'+
+        '<span class="vd">'+fmt(c.t)+(len?' &middot; '+fmt(len):'')+'</span></button>';
+    });
+    h += '</div>';
+
+    /* rating */
+    h += '<div class="vrate" id="vRate"><span class="vrate-l">تقييمك للفيديو</span>'+
+         '<span class="vrate-s" id="vRateS">'+[1,2,3,4,5].map(function(n){
+           return '<button data-n="'+n+'" aria-label="'+n+'">&#9734;</button>';
+         }).join('')+'</span></div>';
+
+    /* comments */
+    h += '<div class="vcom">'+
+      '<div class="vcom-h">كومنتات <span class="vcom-n" id="vcomN"></span></div>'+
+      '<div class="vcom-list" id="vcomList"></div>'+
+      '<div class="vcom-new">'+
+        '<button type="button" class="vcom-at" id="vcomAt">0:00</button>'+
+        '<input class="vcom-in" id="vcomIn" placeholder="اكتب كومنت على الجزء ده">'+
+        '<button type="button" class="btn vcom-add" id="vcomAdd">أضف</button>'+
+      '</div>'+
+    '</div>';
+
     h += '<div class="pnav"><a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a></div>';
     root.innerHTML = h;
     barT.innerHTML = '';
@@ -883,6 +1265,68 @@
         v.play(); wake();
       });
     });
+
+    /* --- rating --- */
+    var rateS = document.getElementById('vRateS');
+    function paintRate(){
+      var r = store.get('vrate', 0) || 0;
+      [].forEach.call(rateS.querySelectorAll('button'), function(b){
+        var n = parseInt(b.getAttribute('data-n'),10);
+        b.innerHTML = (n <= r ? '&#9733;' : '&#9734;');
+        b.classList.toggle('on', n <= r);
+      });
+    }
+    rateS.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-n]'); if(!b) return;
+      var n = parseInt(b.getAttribute('data-n'),10);
+      store.set('vrate', store.get('vrate',0) === n ? 0 : n);
+      paintRate();
+    });
+    paintRate();
+
+    /* --- comments, timestamped to the video --- */
+    var cList = document.getElementById('vcomList');
+    var cN = document.getElementById('vcomN');
+    var cAt = document.getElementById('vcomAt');
+    var cIn = document.getElementById('vcomIn');
+    var cAdd = document.getElementById('vcomAdd');
+
+    function comments(){ var a = store.get('vcomments', []); return Array.isArray(a) ? a : []; }
+    function saveComments(a){ store.set('vcomments', a); }
+    function paintComments(){
+      var a = comments();
+      cN.textContent = a.length ? '(' + a.length + ')' : '';
+      if(!a.length){ cList.innerHTML = '<p class="vcom-empty">لسه مفيش كومنتات. اكتب واحد وانت واقف على الجزء اللي عايز ترجع له.</p>'; return; }
+      cList.innerHTML = a.map(function(c,i){
+        return '<div class="vcom-row">'+
+          '<button type="button" class="vcom-t" data-t="'+c.t+'" data-i="'+i+'">'+fmt(c.t)+'</button>'+
+          '<span class="vcom-x">'+esc(c.text)+'</span>'+
+          '<button type="button" class="vcom-del" data-i="'+i+'" aria-label="امسح">&#215;</button>'+
+        '</div>';
+      }).join('');
+    }
+    cList.addEventListener('click', function(e){
+      var t = e.target.closest('.vcom-t');
+      if(t){ seekTo(parseFloat(t.getAttribute('data-t'))); v.play(); wake(); return; }
+      var d = e.target.closest('.vcom-del');
+      if(d){
+        var a = comments(); a.splice(parseInt(d.getAttribute('data-i'),10),1); saveComments(a); paintComments();
+      }
+    });
+    function addComment(){
+      var txt = (cIn.value || '').trim();
+      if(!txt) return;
+      var a = comments();
+      a.push({ t: Math.floor(v.currentTime || 0), text: txt, at: Date.now() });
+      a.sort(function(x,y){ return x.t - y.t; });
+      saveComments(a); cIn.value = ''; paintComments();
+    }
+    cAdd.addEventListener('click', addComment);
+    cIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); addComment(); } });
+    function paintAt(){ cAt.textContent = fmt(v.currentTime || 0); }
+    v.addEventListener('timeupdate', paintAt);
+    paintAt();
+    paintComments();
   }
 
   function route(){
