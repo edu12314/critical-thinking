@@ -1,5 +1,3 @@
-/* Matches the blocklist against English, Arabic and Franco, and survives
-   dots, spaces, asterisks, leet digits and stretched letters between the letters. */
 (function(){
   var W = window.BADWORDS || {en:[],ar:[],franco:[]};
   var LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g','@':'a','$':'s','!':'i','|':'i','+':'t'};

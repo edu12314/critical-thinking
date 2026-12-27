@@ -1,4 +1,3 @@
-/* "حل معايا" — reads a question out loud in a recorded voice and listens for the answer. */
 (function(){
   var MIC = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3.5"/></svg>';
   var LETTERS = 'ABCDEF';
