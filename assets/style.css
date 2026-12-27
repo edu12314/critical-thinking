@@ -799,3 +799,20 @@ html[data-theme="light"] body{
 @media (hover:hover){ .chpill:hover{border-color:var(--acc-line);color:var(--acc)} }
 .card .cart{display:block;height:74px;margin:-2px 0 14px}
 .card .cart svg{width:100%;height:100%;display:block}
+
+/* ================= footer ================= */
+.foot{margin-top:46px;padding:26px 20px calc(28px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line)}
+.foot-in{max-width:var(--max);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:center;gap:9px 12px;text-align:center}
+.foot-mark{
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid var(--acc-line);color:var(--acc);
+  font-family:'Inter',sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+}
+.foot-t{font-size:12.5px;color:var(--fg-3)}
+.foot-t b{color:var(--acc);font-weight:600}
+.foot-sep{color:var(--line-2);font-size:11px}
+.foot-c{flex-basis:100%;font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.06em;
+  color:var(--fg-3);opacity:.75;margin-top:2px}
+.foot-c{direction:ltr}

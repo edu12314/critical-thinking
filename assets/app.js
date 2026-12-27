@@ -88,13 +88,6 @@
     h += '<a class="dr-link'+(active==='exam'?' on':'')+'" href="#/exam"><span class="n">&#9201;</span><span class="t">امتحان تجريبي</span></a>';
     h += '<a class="dr-link'+(active==='solve'?' on':'')+'" href="#/solve"><span class="n">&#9678;</span><span class="t">حل معايا</span></a>';
     h += '<a class="dr-link'+(active==='sheet'?' on':'')+'" href="#/sheet"><span class="n">&#9633;</span><span class="t">الورقة الأخيرة</span></a>';
-    h += '<div class="dr-sec">الفصول</div>';
-    C.chapters.forEach(function(c){
-      var on = active==='ch'+c.id;
-      h += '<a class="dr-link'+(on?' on':'')+'" href="#/ch/'+c.id+'">'+
-           '<span class="n">'+c.id+'</span><span class="t">'+esc(c.ar)+'</span>'+
-           (read[c.id]?'<span class="d">&#10003;</span>':'')+'</a>';
-    });
     h += '<div class="dr-sec">التطبيق</div>';
     h += '<button type="button" class="dr-link dr-upd" id="drUpd"><span class="n">&#8595;</span>'+
          '<span class="t">حدّث التطبيق</span><span class="d" id="drUpdS"></span></button>';
