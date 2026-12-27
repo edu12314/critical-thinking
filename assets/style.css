@@ -816,3 +816,11 @@ html[data-theme="light"] body{
 .foot-c{flex-basis:100%;font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.06em;
   color:var(--fg-3);opacity:.75;margin-top:2px}
 .foot-c{direction:ltr}
+.sv-explain{display:none;margin:0 0 14px;padding:14px 15px;border-radius:var(--r);
+  background:var(--ink-2);border:1px solid var(--line);font-size:14.5px;line-height:1.85}
+.sv-explain.on{display:block}
+.sv-ex-h{font-weight:700;color:var(--acc);font-size:13px;letter-spacing:.04em;margin-bottom:6px}
+.sv-explain p{margin:0 0 12px;color:var(--fg)}
+.sv-explain ul{margin:0;padding-inline-start:18px;color:var(--fg-2)}
+.sv-explain li{margin-bottom:7px}
+.sv-explain li b{color:var(--bad);font-family:'Inter',sans-serif;margin-inline-end:5px}

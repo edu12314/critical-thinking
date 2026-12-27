@@ -22,7 +22,12 @@
     if(!t) return -1;
     var words = t.split(' ');
     /* a bare letter, latin or arabic */
-    var letterMap = {a:0,b:1,c:2,d:3,'ا':0,'ب':1,'ج':2,'د':3};
+    var letterMap = {a:0,b:1,c:2,d:3,'ا':0,'ب':1,'ج':2,'د':3,
+                     'سي':2,'سين':2,'بي':1,'دي':3,'اي':0,'أي':0,'ايه':0,
+                     'سى':2,'دى':3,'بى':1};
+    /* "C B A D" read out as one run */
+    var seq = words.filter(function(w){ return letterMap.hasOwnProperty(w); });
+    if(seq.length >= 2) return letterMap[seq[0]];
     for(var i=0;i<words.length;i++){
       var w = words[i];
       if(w.length === 1 && letterMap.hasOwnProperty(w)) return letterMap[w];
@@ -76,6 +81,7 @@
         '<div class="sv-state" id="svState">دوس على المايك ونبدأ</div>'+
         '<div class="sv-heard" id="svHeard"></div>'+
       '</div>'+
+      '<div class="sv-explain" id="svEx"></div>'+
       '<div class="sv-actions">'+
         '<button class="btn ghost" id="svAgain">اسمع السؤال تاني</button>'+
         '<button class="btn ghost" id="svNext">التالي</button>'+
@@ -94,6 +100,25 @@
       var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
       for(var i=0;i<vs.length;i++){ if(vs[i].lang && vs[i].lang.toLowerCase().indexOf(lang) === 0) return vs[i]; }
       return null;
+    }
+    function playFile(src, cb){
+      var done = false;
+      function fin(){ if(done) return; done = true; if(cb) cb(); }
+      try{
+        var a = new Audio(src);
+        a.preload = 'auto';
+        a.onended = fin;
+        a.onerror = function(){ fin(); };
+        var pr = a.play();
+        if(pr && pr.catch) pr.catch(function(){ fin(); });
+        setTimeout(fin, 20000);
+        curAudio = a;
+      }catch(e){ fin(); }
+    }
+    var curAudio = null;
+    function stopAudio(){ try{ if(curAudio){ curAudio.pause(); curAudio = null; } }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
+    function feedback(name, text, cb){
+      playFile('audio/fb/' + name + '.mp3', function(){ if(cb) cb(); });
     }
     function speak(text, lang, cb){
       if(!canSpeak || !text){ if(cb) setTimeout(cb, 120); return; }
@@ -119,6 +144,7 @@
         return '<div class="sv-opt" data-k="'+k+'"><span class="sv-l">'+LET[k]+'</span><span class="sv-t" dir="ltr">'+o+'</span></div>';
       }).join('');
       answered = false; tries = 0;
+      hideExplain();
       elHeard.textContent = '';
       setMic(''); setState('دوس على المايك ونبدأ');
     }
@@ -131,6 +157,20 @@
       });
     }
 
+    function showExplain(){
+      var s = S[cur]; if(!s) return;
+      var w = s.wrong || {};
+      var h = '<div class="sv-ex-h">ليه دي صح</div><p>'+strip(s.why)+'</p>';
+      var keys = Object.keys(w);
+      if(keys.length){
+        h += '<div class="sv-ex-h">وليه الباقي غلط</div><ul>';
+        keys.forEach(function(k){ h += '<li><b>'+k+'</b> '+strip(w[k])+'</li>'; });
+        h += '</ul>';
+      }
+      var el = document.getElementById('svEx');
+      el.innerHTML = h; el.classList.add('on');
+    }
+    function hideExplain(){ var el = document.getElementById('svEx'); el.classList.remove('on'); el.innerHTML = ''; }
     function questionText(){
       var q = Q[cur];
       return 'Question ' + (cur+1) + '. ' + q.q + ' . ' + q.opts.map(function(o,k){ return LET[k] + '. ' + o; }).join(' . ');
@@ -145,6 +185,7 @@
     }
 
     function nextQuestion(){
+      stopAudio();
       cur = (cur + 1) % Q.length;
       store.set('solvepos', cur);
       draw();
@@ -190,7 +231,7 @@
           tries++;
           if(tries <= 2){
             setState('مسمعتش، حاول تاني');
-            speak('مسمعتش. حاول تاني.', 'ar-EG', function(){ setTimeout(askAnswer, 350); });
+            feedback('miss', '', function(){ setTimeout(askAnswer, 350); });
           } else {
             setState('مش سامعك. اختار الإجابة من الزراير');
           }
@@ -201,7 +242,7 @@
           tries++;
           if(tries <= 2){
             setState('مفهمتش، قول تاني');
-            speak('مفهمتش. قول تاني.', 'ar-EG', function(){ setTimeout(askAnswer, 350); });
+            feedback('unclear', '', function(){ setTimeout(askAnswer, 350); });
           } else {
             setState('مش واضح. اختار من الزراير');
           }
@@ -211,14 +252,12 @@
         markResult(k);
         if(k === Q[cur].a){
           setState('تمام!');
-          speak('تمام. تحب أقولك ليه دي صح وليه الباقي غلط؟', 'ar-EG', function(){
-            setTimeout(function(){ askExplain(); }, 300);
-          });
+          showExplain();
+          feedback('right', '', function(){ setTimeout(function(){ askExplain(); }, 300); });
         } else {
           setState('لأ، الصح ' + LET[Q[cur].a]);
-          speak('لأ. الإجابة الصح هي ' + LET[Q[cur].a] + '. تحب أقولك ليه؟', 'ar-EG', function(){
-            setTimeout(function(){ askExplain(); }, 300);
-          });
+          showExplain();
+          feedback('wrong', '', function(){ setTimeout(function(){ askExplain(); }, 300); });
         }
       });
     }
@@ -226,12 +265,10 @@
     function askExplain(){
       listen(function(txt){
         if(!txt){ setState('قول أيوه أو لا'); setTimeout(askExplain, 400); return; }
-        if(isNo(txt)){ setState('ماشي، نكمل'); setTimeout(nextQuestion, 500); return; }
+        if(isNo(txt)){ setState('ماشي، نكمل'); feedback('next', '', function(){ setTimeout(nextQuestion, 300); }); return; }
         if(isYes(txt)){
-          setState('بشرح...');
-          var ex = explainText();
-          if(!ex){ setTimeout(nextQuestion, 400); return; }
-          speak(ex, 'ar-EG', function(){ setState('تحب نكمل؟'); setTimeout(nextQuestion, 900); });
+          showExplain();
+          setState('الشرح تحت — دوس التالي لما تخلص');
           return;
         }
         setState('قول أيوه أو لا');
@@ -243,11 +280,20 @@
       if(running) return;
       running = true;
       setState('بقرا السؤال...');
-      speak(questionText(), 'en', function(){
-        if(!running) return;
-        setTimeout(function(){ running = false; askAnswer(); }, 400);
+      var n = String(cur + 1);
+      while(n.length < 3) n = '0' + n;
+      var done = false;
+      function after(){
+        if(done) return; done = true;
+        running = false;
+        setTimeout(function(){ if(!answered) askAnswer(); }, 350);
+      }
+      playFile('audio/q/q' + n + '.mp3', function(){
+        /* if the clip is missing, fall back to the browser voice */
+        var a = curAudio;
+        if(!a || a.error || a.readyState === 0){ speak(questionText(), 'en', after); }
+        else after();
       });
-      setTimeout(function(){ running = false; }, 200);
     }
 
     elMic.addEventListener('click', function(){
