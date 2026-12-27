@@ -269,7 +269,8 @@
 
     h += '<p class="eyebrow" style="margin:22px 0 14px">Chapters</p><div class="grid">';
     C.chapters.forEach(function(c){
-      h += '<a class="card" href="#/ch/'+c.id+'" data-read="'+(read[c.id]?1:0)+'">'+
+      var fig = (C.figs && C.figs[c.id] && C.figs[c.id].svg) ? C.figs[c.id].svg : '';
+      h += '<a class="card chcard" href="#/ch/'+c.id+'" data-read="'+(read[c.id]?1:0)+'">'+(fig ? '<span class="thumb">'+fig+'</span>' : '')+
         '<span class="done">&#10003;</span>'+
         '<span class="n">CHAPTER '+String(c.id).padStart(2,'0')+'</span>'+
         '<h3>'+esc(c.ar)+'</h3><p class="sub">'+esc(c.en)+'</p></a>';
