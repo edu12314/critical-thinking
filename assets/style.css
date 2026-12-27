@@ -594,3 +594,45 @@ ul.wl li b{position:absolute;right:0;top:0;color:var(--bad);font-family:'Inter',
   text-align:right;color:inherit;
 }
 .dr-upd .d{color:var(--fg-3);font-size:10.5px;white-space:nowrap;margin-inline-start:auto}
+
+/* ================= solve with me ================= */
+.sv-card{
+  background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px 16px 14px;margin-bottom:14px;
+}
+.sv-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sv-n{font-family:'Inter',sans-serif;font-size:12px;color:var(--fg-3);letter-spacing:.04em;direction:ltr}
+.sv-ch{font-size:12px;color:var(--acc);background:var(--acc-soft);border:1px solid var(--acc-line);padding:2px 9px;border-radius:20px}
+.sv-q{font-family:'Inter',sans-serif;font-size:17px;font-weight:600;line-height:1.45;color:var(--fg);margin-bottom:14px;text-align:left}
+.sv-opts{display:flex;flex-direction:column;gap:7px}
+.sv-opt{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-s);
+  border:1px solid var(--line);background:var(--ink-3);cursor:pointer;transition:.14s;
+}
+.sv-opt:active{transform:scale(.995)}
+.sv-opt .sv-l{
+  flex:0 0 24px;height:24px;border-radius:7px;display:grid;place-items:center;
+  font-family:'Inter',sans-serif;font-size:12px;font-weight:700;
+  background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc-line);
+}
+.sv-opt .sv-t{flex:1;font-family:'Inter',sans-serif;font-size:14.5px;line-height:1.4;text-align:left;color:var(--fg-2)}
+.sv-opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.sv-opt.right .sv-l{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.sv-opt.right .sv-t{color:var(--fg)}
+.sv-opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.sv-opt.bad .sv-l{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+
+.sv-pad{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px 0 14px}
+.sv-mic{
+  width:76px;height:76px;border-radius:50%;display:grid;place-items:center;
+  background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--acc);
+  transition:.16s;
+}
+.sv-mic:active{transform:scale(.95)}
+.sv-mic.on{background:var(--acc);color:var(--ink);border-color:var(--acc);animation:svpulse 1.2s ease-in-out infinite}
+@keyframes svpulse{0%,100%{box-shadow:0 0 0 0 var(--acc-soft)}50%{box-shadow:0 0 0 14px transparent}}
+.sv-state{font-size:14px;color:var(--fg-2);text-align:center;min-height:20px}
+.sv-heard{font-family:'Inter',sans-serif;font-size:12.5px;color:var(--fg-3);text-align:center;min-height:16px;direction:ltr}
+.sv-actions{display:flex;gap:8px}
+.sv-actions .btn{flex:1;text-align:center}
+.sv-warn{font-size:13px;color:var(--fg-3);text-align:center;margin-top:10px;line-height:1.6}

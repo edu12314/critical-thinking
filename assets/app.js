@@ -54,6 +54,7 @@
       h += '<a class="dr-link'+(active==='video'?' on':'')+'" href="#/video"><span class="n">&#9654;</span><span class="t">فيديو الملخص</span></a>';
     h += '<a class="dr-link'+(active==='quiz'?' on':'')+'" href="#/quiz"><span class="n">&#10003;</span><span class="t">بنك الأسئلة</span></a>';
     h += '<a class="dr-link'+(active==='exam'?' on':'')+'" href="#/exam"><span class="n">&#9201;</span><span class="t">امتحان تجريبي</span></a>';
+    h += '<a class="dr-link'+(active==='solve'?' on':'')+'" href="#/solve"><span class="n">&#9678;</span><span class="t">حل معايا</span></a>';
     h += '<a class="dr-link'+(active==='sheet'?' on':'')+'" href="#/sheet"><span class="n">&#9633;</span><span class="t">الورقة الأخيرة</span></a>';
     h += '<div class="dr-sec">الفصول</div>';
     C.chapters.forEach(function(c){
@@ -831,6 +832,10 @@
     if(hash==='#/quiz') return quiz();
     if(hash==='#/exam') return exam();
     if(hash==='#/sheet') return sheet();
+    if(hash==='#/solve'){
+      if(window.renderSolve){ barT.innerHTML=''; barB.classList.remove('hide'); buildNav('solve'); return window.renderSolve(root, C, store); }
+      return home();
+    }
     if(hash==='#/video') return video();
     return home();
   }

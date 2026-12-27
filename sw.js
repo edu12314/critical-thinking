@@ -1,6 +1,6 @@
 /* Offline shell for the Critical Thinking study site. */
-const CACHE = 'ct-v8';
-const CORE = ['./', 'index.html', 'assets/style.css', 'assets/app.js',
+const CACHE = 'ct-v9';
+const CORE = ['./', 'index.html', 'assets/style.css', 'assets/app.js', 'assets/solve.js',
               'data/chapters.js', 'data/quiz.js', 'data/solutions.js', 'data/sheet.js',
               'data/video.js', 'data/figs.js', 'manifest.json', 'assets/app-shot.png',
               'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
