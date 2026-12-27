@@ -88,6 +88,7 @@
     h += '<a class="dr-link'+(active==='exam'?' on':'')+'" href="#/exam"><span class="n">&#9201;</span><span class="t">امتحان تجريبي</span></a>';
     h += '<a class="dr-link'+(active==='solve'?' on':'')+'" href="#/solve"><span class="n">&#9678;</span><span class="t">حل معايا</span></a>';
     h += '<a class="dr-link'+(active==='sheet'?' on':'')+'" href="#/sheet"><span class="n">&#9633;</span><span class="t">الورقة الأخيرة</span></a>';
+    h += '<a class="dr-link'+(active==='all'?' on':'')+'" href="#/all"><span class="n">&#9776;</span><span class="t">كل الأسئلة</span></a>';
     h += '<div class="dr-sec">التطبيق</div>';
     h += '<button type="button" class="dr-link dr-upd" id="drUpd"><span class="n">&#8595;</span>'+
          '<span class="t">حدّث التطبيق</span><span class="d" id="drUpdS"></span></button>';
@@ -641,6 +642,40 @@
     buildNav('sheet');
   }
 
+  /* ---------- every question ---------- */
+  function allq(){
+    var Q = C.quiz || [];
+    var by = {};
+    Q.forEach(function(q,i){ (by[q.ch]=by[q.ch]||[]).push(i); });
+    var h = '<div class="chead"><span class="kicker">All questions</span><h1>كل أسئلة الكويز</h1>'+
+      '<p class="sub-ar">'+Q.length+' سؤال &middot; مقسّمين على '+Object.keys(by).length+' فصول</p></div>';
+    Object.keys(by).sort(function(a,b){return a-b;}).forEach(function(ch){
+      h += '<h2 class="aq-h">فصل '+ch+' <span class="aq-n">'+by[ch].length+' سؤال</span></h2>';
+      by[ch].forEach(function(i){
+        var q = Q[i], L = 'ABCDEF';
+        h += '<div class="aq">';
+        h += '<div class="aq-q"><span class="aq-i">'+(i+1)+'</span><span class="aq-t">'+esc(q.q)+'</span></div>';
+        h += '<div class="aq-o">'+q.opts.map(function(o,k){
+          var on = (k===q.a);
+          return '<div class="aq-op'+(on?' on':'')+'"><b>'+L[k]+')</b> <span class="aq-t">'+esc(o)+'</span></div>';
+        }).join('')+'</div>';
+        var sol = solOf(q);
+        if(sol) h += '<button class="solbtn" data-aq="'+i+'">اشرحلي الحل</button><div class="sol" hidden data-aqs="'+i+'">'+solHTML(sol,q)+'</div>';
+        h += '</div>';
+      });
+    });
+    root.innerHTML = h;
+    barT.innerHTML = '';
+    barB.classList.remove('hide');
+    buildNav('all');
+    [].forEach.call(root.querySelectorAll('.solbtn'), function(b){
+      b.addEventListener('click', function(){
+        var box = root.querySelector('.sol[data-aqs="'+b.getAttribute('data-aq')+'"]');
+        if(box){ box.hidden = !box.hidden; }
+      });
+    });
+  }
+
   /* ---------- video ---------- */
   function video(){
     var V = C.video;
@@ -1155,6 +1190,7 @@
       if(window.renderSolve){ barT.innerHTML=''; barB.classList.remove('hide'); buildNav('solve'); return window.renderSolve(root, C, store); }
       return home();
     }
+    if(hash==='#/all') return allq();
     if(hash==='#/video') return video();
     return home();
   }
