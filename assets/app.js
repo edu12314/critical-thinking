@@ -701,10 +701,17 @@
     bar.addEventListener('pointerup', function(e){ dragging = false; try{ bar.releasePointerCapture(e.pointerId); }catch(err){} });
     bar.addEventListener('pointercancel', function(){ dragging = false; });
 
-    /* --- double tap / single tap on the picture --- */
-    var lastTap = 0, tapTimer = null;
+    /* --- tap model, like YouTube:
+       controls hidden -> a tap only brings them back
+       controls showing -> a tap plays/pauses
+       double tap on either side -> 10s back or forward --- */
+    var lastTap = 0, tapTimer = null, wasQuiet = false;
+    pl.addEventListener('pointerdown', function(){
+      if(pl.classList.contains('quiet')){ wasQuiet = true; wake(); }
+    }, true);
     pl.addEventListener('click', function(e){
-      if(e.target.closest('.pl-ctl') || e.target.closest('.pl-big')) { if(e.target.closest('.pl-big')) {} else return; }
+      if(e.target.closest('.pl-ctl') || e.target.closest('.pl-big')) return;
+      if(wasQuiet){ wasQuiet = false; return; }
       var r = pl.getBoundingClientRect();
       var x = (e.clientX - r.left) / r.width;
       var now = Date.now();
@@ -713,9 +720,10 @@
         if(x > 0.62) seekBy(10);
         else if(x < 0.38) seekBy(-10);
         else toggle();
+        wake();
       } else {
         lastTap = now;
-        tapTimer = setTimeout(function(){ tapTimer = null; toggle(); }, 240);
+        tapTimer = setTimeout(function(){ tapTimer = null; toggle(); wake(); }, 240);
       }
     });
 
@@ -780,7 +788,7 @@
     function wake(){
       pl.classList.remove('quiet');
       clearTimeout(hideT);
-      hideT = setTimeout(function(){ if(!v.paused && !menu.classList.contains('on')) pl.classList.add('quiet'); }, 2800);
+      hideT = setTimeout(function(){ if(!v.paused && !menu.classList.contains('on')) pl.classList.add('quiet'); }, 5000);
     }
     pl.addEventListener('mousemove', wake);
     pl.addEventListener('pointerdown', wake);
