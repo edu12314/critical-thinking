@@ -267,13 +267,10 @@
     h += '<div class="prog"><div class="prog-bar"><i style="width:'+(done/C.chapters.length*100)+'%"></i></div>'+
          '<span class="prog-n" dir="ltr">'+done+' / '+C.chapters.length+'</span></div>';
 
-    h += '<p class="eyebrow" style="margin:22px 0 14px">Chapters</p><div class="grid">';
+    h += '<p class="eyebrow" style="margin:26px 0 12px">Chapters</p><div class="chstrip">';
     C.chapters.forEach(function(c){
-      var fig = (C.figs && C.figs[c.id] && C.figs[c.id].svg) ? C.figs[c.id].svg : '';
-      h += '<a class="card chcard" href="#/ch/'+c.id+'" data-read="'+(read[c.id]?1:0)+'">'+(fig ? '<span class="thumb">'+fig+'</span>' : '')+
-        '<span class="done">&#10003;</span>'+
-        '<span class="n">CHAPTER '+String(c.id).padStart(2,'0')+'</span>'+
-        '<h3>'+esc(c.ar)+'</h3><p class="sub">'+esc(c.en)+'</p></a>';
+      h += '<a class="chpill'+(read[c.id]?' done':'')+'" href="#/ch/'+c.id+'" aria-label="'+esc(c.ar)+'">'+
+        String(c.id).padStart(2,'0')+'</a>';
     });
     h += '</div>';
     h += '<div class="credit"><span class="by">Made By Eto.Edu - Mohammed Saad</span><span class="cr">© 2026 جميع الحقوق محفوظة</span></div>';

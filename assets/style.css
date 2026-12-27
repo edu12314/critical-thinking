@@ -787,3 +787,13 @@ html[data-theme="light"] body{
 .chcard:hover .thumb svg{opacity:1}
 .chcard .n,.chcard h3,.chcard .sub{margin-inline:16px}
 .chcard .n{margin-top:0}
+.chstrip{display:flex;gap:8px;flex-wrap:wrap}
+.chpill{
+  flex:1 1 0;min-width:44px;height:52px;display:grid;place-items:center;border-radius:var(--r-s);
+  background:var(--ink-2);border:1px solid var(--line);
+  font-family:'Inter',sans-serif;font-size:15px;font-weight:600;color:var(--fg-2);
+  transition:.18s;
+}
+.chpill:active{transform:scale(.96)}
+.chpill.done{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+@media (hover:hover){ .chpill:hover{border-color:var(--acc-line);color:var(--acc)} }
