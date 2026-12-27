@@ -245,6 +245,7 @@
             return '<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
           }).join('')+
           (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
+          (solOf(q)?'<button class="solbtn">اشرحلي الحل</button><div class="sol" hidden>'+solHTML(solOf(q))+'</div>':'')+
         '</div>';
       }).join('');
     }
@@ -264,6 +265,13 @@
     wire('chips', function(v){ qCh=v; });
 
     document.getElementById('qlist').addEventListener('click', function(e){
+      var sb = e.target.closest('.solbtn');
+      if(sb){
+        var box = sb.nextElementSibling;
+        if(box.hasAttribute('hidden')){ box.removeAttribute('hidden'); sb.textContent='اقفل الشرح'; }
+        else { box.setAttribute('hidden',''); sb.textContent='اشرحلي الحل'; }
+        return;
+      }
       var o = e.target.closest('.opt'); if(!o) return;
       var q = o.closest('.q'); if(q.classList.contains('answered')) return;
       var a = +q.getAttribute('data-a'), i = +o.getAttribute('data-i');
@@ -272,6 +280,26 @@
       opts[a].classList.add('correct');
       if(i!==a) o.classList.add('wrong');
     });
+  }
+
+  /* ---------- worked solutions ---------- */
+  function solOf(q){
+    var idx = C.quiz.indexOf(q);
+    var S = C.solutions || {};
+    return S[idx] || S[String(idx)] || null;
+  }
+  function solHTML(sol){
+    if(!sol) return '';
+    var wrong = sol.wrong || {};
+    var wl = Object.keys(wrong).sort().map(function(k){
+      return '<li><b>'+esc(k)+'</b> '+esc(wrong[k])+'</li>';
+    }).join('');
+    var h = '';
+    if(sol.mean) h += '<div class="solh"><span class="k">السؤال بيسأل عن</span><p>'+esc(sol.mean)+'</p></div>';
+    if(sol.how)  h += '<div class="solh"><span class="k">إزاي تفكر</span><p>'+esc(sol.how)+'</p></div>';
+    if(sol.why)  h += '<div class="solh"><span class="k">ليه دي الصح</span><p>'+esc(sol.why)+'</p></div>';
+    if(wl)       h += '<div class="solh"><span class="k">وليه الباقي غلط</span><ul class="wl">'+wl+'</ul></div>';
+    return h;
   }
 
   /* ---------- mock exam ---------- */
@@ -388,6 +416,7 @@
             return '<button class="'+cls+'"><span class="k">'+'ABCD'[i]+'</span><span>'+esc(o)+'</span></button>';
           }).join('')+
           (q.exp?'<div class="qexp">'+q.exp+'</div>':'')+
+          (solOf(q)?'<div class="sol open">'+solHTML(solOf(q))+'</div>':'')+
           '</div>';
       }).join('');
     }
@@ -479,7 +508,6 @@
           '<span class="pl-time" id="plTime">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
           '<button class="pl-btn" id="bRate">1x</button>'+
-          '<button class="pl-btn" id="bPip">&#9634;</button>'+
           '<button class="pl-btn" id="bFull">&#9974;</button>'+
         '</div>'+
         '<div class="pl-menu" id="plMenu">'+
@@ -548,9 +576,35 @@
     v.addEventListener('ended', function(){ sync(); store.set('vpos', 0); });
 
     function toggle(){ v.paused ? v.play() : v.pause(); }
-    big.addEventListener('click', toggle);
     bPlay.addEventListener('click', toggle);
-    v.addEventListener('click', toggle);
+
+    function seekBy(d){
+      var t = Math.max(0, Math.min(DUR || 1e9, v.currentTime + d));
+      v.currentTime = t;
+      var z = document.createElement('div');
+      z.className = 'pl-zap';
+      z.innerHTML = '<span>' + (d>0?'&#8631;':'&#8630;') + ' ' + Math.abs(d) + '</span>';
+      z.style.left = (d>0 ? '72%' : '28%');
+      pl.appendChild(z);
+      setTimeout(function(){ z.remove(); }, 620);
+      sync();
+    }
+    var lastTap = 0, tapTimer = null;
+    pl.addEventListener('click', function(e){
+      if(e.target.closest('.pl-ctl')) return;
+      var r = pl.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width;
+      var now = Date.now();
+      if(now - lastTap < 320){
+        clearTimeout(tapTimer); tapTimer = null; lastTap = 0;
+        if(x > 0.62) seekBy(10);
+        else if(x < 0.38) seekBy(-10);
+        else toggle();
+      } else {
+        lastTap = now;
+        tapTimer = setTimeout(function(){ tapTimer = null; toggle(); }, 240);
+      }
+    });
     document.getElementById('bBack').addEventListener('click', function(){ v.currentTime -= 15; });
     document.getElementById('bFwd').addEventListener('click', function(){ v.currentTime += 15; });
 
@@ -574,13 +628,22 @@
       e.stopPropagation(); menu.classList.toggle('on');
     });
     document.getElementById('bFull').addEventListener('click', function(){
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (pl.requestFullscreen) pl.requestFullscreen();
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
-    });
-    document.getElementById('bPip').addEventListener('click', function(){
-      if (document.pictureInPictureElement) document.exitPictureInPicture();
-      else if (v.requestPictureInPicture) v.requestPictureInPicture();
+      if (document.fullscreenElement || document.webkitFullscreenElement){
+        (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+        return;
+      }
+      if (v.webkitEnterFullscreen){ v.webkitEnterFullscreen(); return; }
+      var req = pl.requestFullscreen || pl.webkitRequestFullscreen;
+      if (req){
+        var pr = req.call(pl);
+        if (pr && pr.then){
+          pr.then(function(){
+            if (screen.orientation && screen.orientation.lock){
+              screen.orientation.lock('landscape').catch(function(){});
+            }
+          }).catch(function(){});
+        }
+      }
     });
 
     rows.forEach(function(r){

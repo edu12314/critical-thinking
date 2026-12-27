@@ -493,3 +493,31 @@ html[data-theme="light"] .chip.on{color:#fff}
 .sbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--acc-soft);
   border:1px solid var(--acc-line);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:14px}
 .sbar b{color:var(--acc);font-family:'Inter',sans-serif}
+
+/* ---------- worked solutions ---------- */
+.solbtn{
+  display:block;width:100%;margin-top:12px;padding:11px 14px;border-radius:10px;
+  border:1px dashed var(--acc-line);background:var(--acc-soft);color:var(--acc);
+  font-weight:600;font-size:13.5px;text-align:center;
+}
+.solbtn:active{background:var(--ink-3)}
+.sol{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+.sol[hidden]{display:none}
+.solh{margin-bottom:13px}
+.solh:last-child{margin-bottom:0}
+.solh .k{display:block;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--acc);
+  margin-bottom:4px}
+.solh p{margin:0;font-size:14.5px;line-height:1.72;color:var(--fg-2)}
+ul.wl{list-style:none;margin:0;padding:0}
+ul.wl li{font-size:14.5px;line-height:1.7;color:var(--fg-2);margin-bottom:7px;padding-right:22px;position:relative}
+ul.wl li b{position:absolute;right:0;top:0;color:var(--bad);font-family:'Inter',sans-serif;font-size:13px}
+
+/* ---------- player double-tap feedback ---------- */
+.pl-zap{position:absolute;top:0;bottom:0;width:26%;transform:translateX(-50%);
+  display:grid;place-items:center;pointer-events:none;z-index:6}
+.pl-zap span{
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:700;color:#fff;
+  background:rgba(12,14,19,.62);border-radius:999px;padding:9px 15px;
+  animation:zap .6s ease forwards;
+}
+@keyframes zap{0%{opacity:0;transform:scale(.9)}30%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
