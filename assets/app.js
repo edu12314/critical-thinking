@@ -672,7 +672,8 @@
     v.addEventListener('volumechange', function(){ muteIcon(); store.set('vol', v.muted ? 0 : v.volume); });
 
     function toggle(){ v.paused ? v.play() : v.pause(); }
-    bPlay.addEventListener('click', toggle);
+    bPlay.addEventListener('click', function(e){ e.stopPropagation(); toggle(); wake(); });
+    big.addEventListener('click', function(e){ e.stopPropagation(); toggle(); wake(); });
 
     function seekTo(t){ v.currentTime = Math.max(0, Math.min(DUR || 1e9, t)); sync(); }
     function seekBy(d){
