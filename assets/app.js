@@ -657,9 +657,15 @@
       '<div class="vcom-h">كومنتات <span class="vcom-n" id="vcomN"></span></div>'+
       '<div class="vcom-list" id="vcomList"></div>'+
       '<div class="vcom-new">'+
-        '<button type="button" class="vcom-at" id="vcomAt">0:00</button>'+
-        '<input class="vcom-in" id="vcomIn" placeholder="اكتب كومنت على الجزء ده">'+
-        '<button type="button" class="btn vcom-add" id="vcomAdd">أضف</button>'+
+        '<div class="vcom-r1">'+
+          '<input class="vcom-in vcom-nm" id="vcomName" placeholder="اسمك" maxlength="24" autocomplete="nickname">'+
+          '<button type="button" class="vcom-at" id="vcomAt">0:00</button>'+
+        '</div>'+
+        '<div class="vcom-r2">'+
+          '<input class="vcom-in" id="vcomIn" placeholder="اكتب كومنت على الجزء ده" maxlength="500">'+
+          '<button type="button" class="btn vcom-add" id="vcomAdd">أضف</button>'+
+        '</div>'+
+        '<div class="vcom-err" id="vcomErr"></div>'+
       '</div>'+
     '</div>';
 
@@ -925,6 +931,10 @@
     var cAt = document.getElementById('vcomAt');
     var cIn = document.getElementById('vcomIn');
     var cAdd = document.getElementById('vcomAdd');
+    var cNm = document.getElementById('vcomName');
+    var cErr = document.getElementById('vcomErr');
+    cNm.value = store.get('vname', '') || '';
+    function say(t){ cErr.textContent = t || ''; cErr.classList.toggle('on', !!t); }
 
     function comments(){ var a = store.get('vcomments', []); return Array.isArray(a) ? a : []; }
     function saveComments(a){ store.set('vcomments', a); }
@@ -938,7 +948,8 @@
       cList.innerHTML = a.map(function(c,i){
         return '<div class="vcom-row">'+
           '<button type="button" class="vcom-t" data-t="'+c.t+'">'+fmt(c.t)+'</button>'+
-          '<span class="vcom-x">'+esc(c.text)+'</span>'+
+          '<span class="vcom-b"><span class="vcom-nm-t">'+esc(c.name||'')+'</span>'+
+          '<span class="vcom-x">'+esc(c.text)+'</span></span>'+
           '<button type="button" class="vcom-del" data-i="'+i+'" aria-label="امسح">&#215;</button>'+
         '</div>';
       }).join('');
@@ -951,9 +962,23 @@
     });
     function addComment(){
       var txt = (cIn.value || '').trim();
-      if(!txt) return;
+      var nm  = (cNm.value || '').trim().replace(/\s+/g, ' ');
+      say('');
+      if(!txt){ say('اكتب الكومنت الأول.'); cIn.focus(); return; }
+      var cn = (window.cleanName ? window.cleanName(nm) : {ok: nm.length >= 2});
+      if(!cn.ok){
+        say(cn.reason === 'short' ? 'لازم تكتب اسمك (حرفين على الأقل).'
+            : cn.reason === 'long' ? 'الاسم طويل، خليه ٢٤ حرف.'
+            : 'الاسم فيه كلام مش مسموح.');
+        cNm.focus(); return;
+      }
+      if(window.cleanText){
+        var ct = window.cleanText(txt);
+        if(!ct.ok){ say('الكومنت فيه كلام مش مسموح. خليه محترم.'); cIn.focus(); return; }
+      }
+      store.set('vname', nm);
       var a = comments();
-      a.push({ t: Math.floor(v.currentTime || 0), text: txt, at: Date.now() });
+      a.push({ t: Math.floor(v.currentTime || 0), text: txt, name: nm, at: Date.now() });
       a.sort(function(x,y){ return x.t - y.t; });
       saveComments(a); cIn.value = ''; paintComments();
     }
