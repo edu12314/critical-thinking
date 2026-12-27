@@ -3,6 +3,37 @@
   var root = document.getElementById('app');
   var barT = document.getElementById('barTitle');
   var barB = document.getElementById('barBack');
+  /* ---------- card illustrations ---------- */
+  var ART = {
+    video:'<svg viewBox="0 0 240 96" fill="none" aria-hidden="true">'+
+      '<rect x="24" y="14" width="192" height="68" rx="12" stroke="var(--acc-line)" stroke-width="1.6"/>'+
+      '<circle cx="120" cy="48" r="21" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.6"/>'+
+      '<path d="M114 39.5l15 8.5-15 8.5z" fill="var(--acc)"/>'+
+      '<path d="M40 74h44M156 74h44" stroke="var(--acc-line)" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    solve:'<svg viewBox="0 0 240 96" fill="none" aria-hidden="true">'+
+      '<rect x="106" y="20" width="28" height="40" rx="14" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.6"/>'+
+      '<path d="M92 46a28 28 0 0 0 56 0" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<path d="M120 74v8" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<path d="M78 34c-6 6-6 22 0 28M64 26c-10 10-10 34 0 44" stroke="var(--acc-line)" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<path d="M162 34c6 6 6 22 0 28M176 26c10 10 10 34 0 44" stroke="var(--acc-line)" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    quiz:'<svg viewBox="0 0 240 96" fill="none" aria-hidden="true">'+
+      '<rect x="34" y="20" width="40" height="26" rx="7" stroke="var(--acc-line)" stroke-width="1.6"/>'+
+      '<rect x="82" y="20" width="40" height="26" rx="7" stroke="var(--acc-line)" stroke-width="1.6"/>'+
+      '<rect x="130" y="20" width="40" height="26" rx="7" stroke="var(--acc-line)" stroke-width="1.6"/>'+
+      '<rect x="34" y="52" width="40" height="26" rx="7" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.6"/>'+
+      '<path d="M46 65l5 5 10-11" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<rect x="82" y="52" width="40" height="26" rx="7" stroke="var(--acc-line)" stroke-width="1.6"/>'+
+      '<rect x="130" y="52" width="40" height="26" rx="7" stroke="var(--acc-line)" stroke-width="1.6"/></svg>',
+    sheet:'<svg viewBox="0 0 240 96" fill="none" aria-hidden="true">'+
+      '<path d="M86 12h44l24 24v48H86z" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round"/>'+
+      '<path d="M130 12v24h24" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round"/>'+
+      '<path d="M100 52h40M100 62h40M100 72h26" stroke="var(--acc-line)" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    exam:'<svg viewBox="0 0 240 96" fill="none" aria-hidden="true">'+
+      '<circle cx="120" cy="48" r="30" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.6"/>'+
+      '<path d="M120 30v19l13 8" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M120 8v8M120 80v8M80 48h-8M168 48h8" stroke="var(--acc-line)" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  };
+
   /* ---------- svg icons (no emoji anywhere) ---------- */
   var ICO = {
     play:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6L19.5 12z"/></svg>',
@@ -243,16 +274,24 @@
       (V && V.src ? '<span class="pill">فيديو '+esc((V.len||'').replace(' دقيقة',''))+' د</span>' : '')+'</div>'+
     '</div>';
 
-    h += '<div class="grid two" style="margin-bottom:12px">'+
-      '<a class="card feat" href="#/quiz"><span class="n">QUESTION BANK</span><h3>بنك الأسئلة</h3><p class="sub">'+C.quiz.length+' questions · with answers</p></a>'+
-      '<a class="card feat" href="#/sheet"><span class="n">LAST SHEET</span><h3>الورقة الأخيرة</h3><p class="sub">everything to memorise · one page</p></a>'+
-    '</div>';
-    h += '<a class="card feat wide" href="#/exam" style="margin-bottom:12px"><span class="n">MOCK EXAM</span>'+
-         '<h3>امتحان تجريبي</h3><p class="sub">20 random questions · timed · score at the end</p></a>';
     if (V && V.src){
-      h += '<a class="card feat wide" href="#/video"><span class="n">WATCH</span><h3>فيديو الملخص</h3>'+
+      h += '<a class="card feat wide" href="#/video" style="margin-bottom:12px">'+
+        '<span class="cart">'+ART.video+'</span>'+
+        '<span class="n">WATCH</span><h3>فيديو الملخص</h3>'+
         '<p class="sub">'+esc(V.len||'')+' · seven chapters</p></a>';
     }
+    h += '<a class="card feat wide" href="#/solve" style="margin-bottom:12px">'+
+      '<span class="cart">'+ART.solve+'</span>'+
+      '<span class="n">VOICE</span><h3>حل معايا</h3><p class="sub">answer out loud · it listens</p></a>';
+    h += '<a class="card feat wide" href="#/quiz" style="margin-bottom:12px">'+
+      '<span class="cart">'+ART.quiz+'</span>'+
+      '<span class="n">QUESTION BANK</span><h3>بنك الأسئلة</h3><p class="sub">'+C.quiz.length+' questions · with answers</p></a>';
+    h += '<a class="card feat wide" href="#/sheet" style="margin-bottom:12px">'+
+      '<span class="cart">'+ART.sheet+'</span>'+
+      '<span class="n">LAST SHEET</span><h3>الورقة الأخيرة</h3><p class="sub">everything to memorise · one page</p></a>';
+    h += '<a class="card feat wide" href="#/exam" style="margin-bottom:12px">'+
+      '<span class="cart">'+ART.exam+'</span>'+
+      '<span class="n">MOCK EXAM</span><h3>امتحان تجريبي</h3><p class="sub">20 random questions · timed · score at the end</p></a>';
 
     if(!standalone) h += '<div class="appbox js-appbox">'+
       '<div class="phone"><span class="notch"></span><img src="assets/app-shot.png" alt="الموقع زي ما بيبان على الموبايل"></div>'+
