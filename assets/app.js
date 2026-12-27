@@ -668,6 +668,7 @@
           '</div>'+
           '<span class="pl-time" id="plTime" dir="ltr">0:00 / 0:00</span>'+
           '<span class="pl-sp"></span>'+
+          '<button class="pl-btn pl-cc" id="bCC" aria-label="الكابشن" title="الكابشن">CC</button>'+
           '<button class="pl-btn pl-stamp" id="bStamp" aria-label="حط التوقيت في الكومنت">'+ICO.clock+'</button>'+
           '<button class="pl-btn pl-rate" id="bRate" aria-label="سرعة التشغيل">1x</button>'+
           '<button class="pl-btn" id="bFull" aria-label="شاشة كاملة">'+ICO.full+'</button>'+
@@ -743,6 +744,19 @@
     } catch(e){}
     muteIcon();
 
+    var ccOn = store.get('cc', true) !== false;
+    var bCC = document.getElementById('bCC');
+    function paintCC(){
+      if (!bCC) return;
+      bCC.classList.toggle('off', !ccOn);
+      if (capEl) capEl.classList.toggle('ccoff', !ccOn);
+    }
+    if (bCC) bCC.addEventListener('click', function(e){
+      e.stopPropagation();
+      ccOn = !ccOn; store.set('cc', ccOn); paintCC(); wake();
+    });
+    paintCC();
+
     v.addEventListener('loadedmetadata', function(){
       DUR = v.duration || 0;
       marks.innerHTML = chs.slice(1).map(function(c){
@@ -776,7 +790,7 @@
       var i = capAt(v.currentTime);
       if (i === capIdx) return;
       capIdx = i;
-      if (i < 0){ capEl.classList.remove('on'); return; }
+      if (i < 0 || !ccOn){ capEl.classList.remove('on'); return; }
       capIn.textContent = CAPS[i].t;
       capEl.classList.add('on');
       capEl.classList.remove('pop');
