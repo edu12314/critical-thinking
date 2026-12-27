@@ -899,3 +899,8 @@ html[data-theme="light"] body{
 .aq-op.on{background:rgba(232,180,90,.12);color:#eceef3;border:1px solid rgba(232,180,90,.35)}
 .aq-op b{font-family:'Inter',sans-serif;color:#c8912c;margin-inline-end:4px}
 .aq-t{display:inline;direction:ltr;text-align:left;unicode-bidi:isolate}
+.aq-op{direction:ltr;text-align:left}
+.aq-op.on{color:#fff;background:rgba(232,180,90,.20);border:1px solid rgba(232,180,90,.5)}
+.aq-op.on .aq-t{color:#fff}
+.aq-q{direction:ltr;text-align:left}
+.aq-q .aq-i{direction:ltr}
