@@ -1,7 +1,7 @@
 /* Reviews shared through a tiny proxy that holds the GitHub key.
    Set CT_SYNC to the worker URL once it is deployed; until then everything
    stays on the device and the site works exactly the same. */
-window.CT_SYNC = '';
+window.CT_SYNC = 'https://ct-reviews.elembe9945.workers.dev';
 
 window.CTSync = {
   enabled: function(){ return !!window.CT_SYNC; },
