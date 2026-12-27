@@ -95,6 +95,26 @@ window.COURSE.sheet = [
   `<b>the starting point of all the other standards</b> <i>الوضوح (Clarity)</i>`
 ]},
 
+{ar:"مصطلحات برّا المحاضرات بس بتيجي في الكويزات", en:"not in the deck, still examined", items:[
+  `<b>Metacognition</b> <i>الوعي بتفكيرك نفسه · المحاضرة بتسميه meta-cognitive thinking</i>`,
+  `<b>Systems / holistic thinking</b> <i>بتبص للكل وأجزائه مع بعض، مش كل جزء لوحده</i>`,
+  `<b>Linear thinking</b> <i>خطوة ورا خطوة في اتجاه واحد · عكس المتباعد</i>`,
+  `<b>Lateral thinking</b> <i>الإبداعي · تشوف المشكلة من زاوية مختلفة بدل ما تكمّل في نفس الخط</i>`,
+  `<b>Evaluative thinking</b> <i>بتحكم على قيمة حاجة بمعايير</i>`,
+  `<b>Diagnostic thinking</b> <i>تشخيص · توصل للسبب من الأعراض</i>`,
+  `<b>Reflective thinking</b> <i>تراجع تجربتك وتتعلم منها</i>`,
+  `<b>Quantitative thinking</b> <i>بالأرقام والإحصاء، مش بالإحساس</i>`,
+  `<b>Confirmation bias</b> <i>تدور على اللي يأكد رأيك وتتجاهل اللي ينفيه</i>`,
+  `<b>Dunning-Kruger effect</b> <i>اللي يعرف قليل يفتكر نفسه خبير</i>`,
+  `<b>Availability heuristic</b> <i>تحكم بالأمثلة اللي في دماغك بسرعة، مش بالإحصاء</i>`,
+  `<b>Sunk cost fallacy</b> <i>تكمّل في حاجة وحشة لأنك صرفت عليها قبل كده</i>`,
+  `<b>5 Whys</b> <i>تسأل "ليه" خمس مرات لحد ما توصل للسبب الجذري</i>`,
+  `<b>Socratic questioning</b> <i>أسئلة تكشف الافتراضات وتختبر الحجة</i>`,
+  `<b>Mind map</b> <i>خريطة · الفكرة الرئيسية في النص والفروع حواليها</i>`,
+  `<b>Black Hat</b> <i>القبعة السوداء · دور اللي بيدور على المخاطر والعيوب</i>`,
+  `<b>KPIs</b> <i>مؤشرات أداء قابلة للقياس</i>`
+]},
+
 {ar:"فخاخ", en:"traps to watch", items:[
   `<b>مش كل سؤال عن التفكير النقدي إجابته "نقدي"</b> <i>في حل المشكلات: تحليلي ← متقارب ← نقدي، بترتيب المراحل</i>`,
   `<b>الحقائق العلمية والتفضيلات الشخصية</b> <i>الاتنين مينفعش فيهم التفكير النقدي</i>`,

@@ -4,11 +4,11 @@
   var barT = document.getElementById('barTitle');
   var barB = document.getElementById('barBack');
   var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
-  var en = function(s){ return '<span class="en">'+esc(s)+'</span>'; };
   var store = {
     get:function(k,d){ try{ var v=localStorage.getItem('ct_'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
     set:function(k,v){ try{ localStorage.setItem('ct_'+k, JSON.stringify(v)); }catch(e){} }
   };
+  var isPaper = function(s){ return /^P\d$/.test(s||'') || s==='VOCAB'; };
 
   /* ---------- theme ---------- */
   var th = store.get('theme','dark');
@@ -19,7 +19,7 @@
     store.set('theme', th);
   });
 
-  /* ---------- renderers ---------- */
+  /* ---------- blocks ---------- */
   function blockHTML(b){
     switch(b.t){
       case 'h2':
@@ -46,21 +46,28 @@
     }
   }
 
+  /* ---------- home ---------- */
   function home(){
     var read = store.get('read',{});
+    var V = C.video;
     var h = '<div class="hero">'+
       '<p class="eyebrow">Critical Thinking &middot; Final</p>'+
       '<h1>كل المادة في مكان واحد</h1>'+
-      '<p>الفصول السبعة ملخصة بالمصطلحات والتعريفات والقوائم اللي بتتسأل، وبنك أسئلة من الكويزات القديمة، وورقة أخيرة تقراها قبل ما تدخل.</p>'+
-      '<div class="meta"><span class="pill">7 فصول</span><span class="pill">'+C.quiz.length+' سؤال</span><span class="pill">ورقة مراجعة</span></div>'+
+      '<p>الفصول السبعة ملخصة بالمصطلحات والتعريفات والقوائم اللي بتتسأل، وبنك أسئلة من الكويزات القديمة، وورقة أخيرة تقرأها قبل ما تدخل.</p>'+
+      '<div class="meta"><span class="pill">7 فصول</span><span class="pill">'+C.quiz.length+' سؤال</span>'+
+      (V && V.src ? '<span class="pill">فيديو ملخص</span>' : '')+'</div>'+
     '</div>';
 
-    h += '<div class="grid two" style="margin-bottom:26px">'+
-      '<a class="card feat" href="#/quiz"><span class="n">QUESTION BANK</span><h3>بنك الأسئلة</h3><p class="sub">'+C.quiz.length+' questions &middot; with answers</p></a>'+
-      '<a class="card feat" href="#/sheet"><span class="n">LAST SHEET</span><h3>الورقة الأخيرة</h3><p class="sub">everything to memorise, one page</p></a>'+
+    h += '<div class="grid two" style="margin-bottom:12px">'+
+      '<a class="card feat" href="#/quiz"><span class="n">QUESTION BANK</span><h3>بنك الأسئلة</h3><p class="sub">'+C.quiz.length+' questions · with answers</p></a>'+
+      '<a class="card feat" href="#/sheet"><span class="n">LAST SHEET</span><h3>الورقة الأخيرة</h3><p class="sub">everything to memorise · one page</p></a>'+
     '</div>';
+    if (V && V.src){
+      h += '<a class="card feat wide" href="#/video"><span class="n">WATCH</span><h3>فيديو الملخص</h3>'+
+        '<p class="sub">'+esc(V.len||'')+' · المادة كلها بشرح مصري</p></a>';
+    }
 
-    h += '<p class="eyebrow" style="margin-bottom:14px">Chapters</p><div class="grid">';
+    h += '<p class="eyebrow" style="margin:26px 0 14px">Chapters</p><div class="grid">';
     C.chapters.forEach(function(c){
       h += '<a class="card" href="#/ch/'+c.id+'" data-read="'+(read[c.id]?1:0)+'">'+
         '<span class="done">&#10003; خلصته</span>'+
@@ -73,6 +80,7 @@
     barB.classList.add('hide');
   }
 
+  /* ---------- chapter ---------- */
   function chapter(id){
     var i = C.chapters.findIndex(function(c){return String(c.id)===String(id);});
     if(i<0){ root.innerHTML='<div class="center">الفصل مش موجود</div>'; return; }
@@ -100,11 +108,15 @@
     });
   }
 
-  var qFilter = 'all';
+  /* ---------- quiz ---------- */
+  var qCh = 'all', qGrp = 'all';
   function quiz(){
     var h = '<div class="chead"><span class="kicker">Question bank</span><h1>بنك الأسئلة</h1>'+
-      '<p class="sub-ar">'+C.quiz.length+' سؤال على الفصول السبعة</p></div>';
-    h += '<div class="chips" id="chips"><button class="chip on" data-f="all">الكل</button>';
+      '<p class="sub-ar">'+C.quiz.length+' سؤال: أسئلة على الفصول، وأسئلة الكويزات القديمة، والمصطلحات اللي برّا المحاضرات</p></div>';
+    h += '<div class="chips" id="grp"><button class="chip on" data-f="all">الكل</button>'+
+         '<button class="chip" data-f="deck">على الفصول</button>'+
+         '<button class="chip" data-f="papers">الكويزات</button></div>';
+    h += '<div class="chips" id="chips"><button class="chip on" data-f="all">كل الفصول</button>';
     C.chapters.forEach(function(c){ h += '<button class="chip" data-f="'+c.id+'">'+c.id+'</button>'; });
     h += '</div><div id="qlist"></div>';
     root.innerHTML = h;
@@ -112,7 +124,12 @@
     barB.classList.remove('hide');
 
     function paint(){
-      var list = C.quiz.filter(function(q){ return qFilter==='all' || String(q.ch)===String(qFilter); });
+      var list = C.quiz.filter(function(q){
+        if(qCh!=='all' && String(q.ch)!==String(qCh)) return false;
+        if(qGrp==='deck') return !isPaper(q.src);
+        if(qGrp==='papers') return isPaper(q.src);
+        return true;
+      });
       var el = document.getElementById('qlist');
       if(!list.length){ el.innerHTML = '<div class="center">مفيش أسئلة هنا لسه.</div>'; return; }
       el.innerHTML = list.map(function(q,idx){
@@ -128,18 +145,21 @@
     }
     paint();
 
-    document.getElementById('chips').addEventListener('click', function(e){
-      var b = e.target.closest('.chip'); if(!b) return;
-      qFilter = b.getAttribute('data-f');
-      [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
-      paint();
-    });
+    function wire(id, setter){
+      document.getElementById(id).addEventListener('click', function(e){
+        var b = e.target.closest('.chip'); if(!b) return;
+        setter(b.getAttribute('data-f'));
+        [].forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('on', c===b); });
+        paint();
+      });
+    }
+    wire('grp', function(v){ qGrp=v; });
+    wire('chips', function(v){ qCh=v; });
 
     document.getElementById('qlist').addEventListener('click', function(e){
       var o = e.target.closest('.opt'); if(!o) return;
       var q = o.closest('.q'); if(q.classList.contains('answered')) return;
-      var a = +q.getAttribute('data-a');
-      var i = +o.getAttribute('data-i');
+      var a = +q.getAttribute('data-a'), i = +o.getAttribute('data-i');
       q.classList.add('answered');
       var opts = q.querySelectorAll('.opt');
       opts[a].classList.add('correct');
@@ -147,9 +167,10 @@
     });
   }
 
+  /* ---------- sheet ---------- */
   function sheet(){
     var h = '<div class="chead"><span class="kicker">Last sheet</span><h1>الورقة الأخيرة</h1>'+
-      '<p class="en-t">everything that has to be in your head</p></div>';
+      '<p class="sub-ar">الأرقام والقوائم والفروقات اللي لازم تكون في دماغك</p></div>';
     h += C.sheet.map(function(s){
       return '<div class="sheet-sec'+(s.inline?' inline':'')+'"><h2>'+esc(s.ar)+' <span class="en">'+esc(s.en)+'</span></h2><ul>'+
         s.items.map(function(it){ return '<li>'+it+'</li>'; }).join('')+
@@ -161,15 +182,41 @@
     barB.classList.remove('hide');
   }
 
+  /* ---------- video ---------- */
+  function video(){
+    var V = C.video;
+    if(!V || !V.src){ root.innerHTML='<div class="center">الفيديو لسه بيتعمل.</div>'; return; }
+    var h = '<div class="chead"><span class="kicker">Watch</span><h1>فيديو الملخص</h1>'+
+      '<p class="sub-ar">'+esc(V.len||'')+' · المصطلحات إنجليزي والشرح مصري</p></div>';
+    h += '<div class="player"><video id="vid" controls playsinline preload="metadata" poster="'+esc(V.poster||'')+'">'+
+         '<source src="'+esc(V.src)+'" type="video/mp4"></video></div>';
+    h += '<div class="vchips" id="vchips">';
+    (V.chapters||[]).forEach(function(c,i){
+      h += '<button class="chip" data-t="'+c.t+'">'+esc(c.label)+'</button>';
+    });
+    h += '</div>';
+    h += '<div class="pnav"><a class="next" href="#/quiz"><span class="lbl">التالي</span><span class="tt">بنك الأسئلة</span></a></div>';
+    root.innerHTML = h;
+    barT.innerHTML = '<b>فيديو الملخص</b>';
+    barB.classList.remove('hide');
+    var v = document.getElementById('vid');
+    document.getElementById('vchips').addEventListener('click', function(e){
+      var b = e.target.closest('.chip'); if(!b) return;
+      v.currentTime = parseFloat(b.getAttribute('data-t'));
+      v.play();
+    });
+  }
+
   function route(){
     var hash = location.hash || '#/';
     window.scrollTo(0,0);
     if(hash.indexOf('#/ch/')===0) return chapter(hash.slice(5));
     if(hash==='#/quiz') return quiz();
     if(hash==='#/sheet') return sheet();
+    if(hash==='#/video') return video();
     return home();
   }
   window.addEventListener('hashchange', route);
-  barB.addEventListener('click', function(){ if(history.length>1) history.back(); else location.hash='#/'; });
+  barB.addEventListener('click', function(){ if(history.indexOf && history.length>1) history.back(); else location.hash='#/'; });
   route();
 })();
