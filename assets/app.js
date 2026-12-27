@@ -654,6 +654,7 @@
     /* review card */
     h += '<div class="vrev">'+
       '<div class="vrev-h">قيّم الفيديو واكتب رأيك</div>'+
+      '<div class="vav-pick" id="vavPick"></div>'+
       '<div class="vrev-stars" id="vRateS">'+[1,2,3,4,5].map(function(n){
         return '<button type="button" data-n="'+n+'" aria-label="'+n+' نجوم">&#9734;</button>';
       }).join('')+'</div>'+
@@ -929,6 +930,57 @@
 
     cNm.value = store.get('vname', '') || '';
     function say(t){ cErr.textContent = t || ''; cErr.classList.toggle('on', !!t); }
+
+    function ava(name, id){
+      var n = String(name || '?').trim() || '?';
+      if(typeof id === 'number' && id >= 0 && AVATARS[id]){
+        return '<span class="vav">' + AVATARS[id].svg + '</span>';
+      }
+      var h = 0;
+      for(var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+      var hue = h % 360;
+      return '<span class="vav" style="background:hsl(' + hue + ',38%,26%);color:hsl(' + hue + ',72%,80%)">' +
+             esc(n.charAt(0).toUpperCase()) + '</span>';
+    }
+    function avatarSVG(a){
+      var hair = a.long
+        ? '<path d="M9.5 17.5a10.5 10.5 0 0 1 21 0v9.6a2.1 2.1 0 0 1-4.2 0v-7.3a6.3 6.3 0 0 0-12.6 0v7.3a2.1 2.1 0 0 1-4.2 0z" fill="' + a.hair + '"/>'
+        : '<path d="M10.5 17.2a9.5 9.5 0 0 1 19 0v2.1a7 7 0 0 0-13.9 0z" fill="' + a.hair + '"/>';
+      return '<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">' +
+        '<circle cx="20" cy="20" r="20" fill="' + a.bg + '"/>' +
+        '<path d="M5.5 40c0-7.4 6.5-12.4 14.5-12.4S34.5 32.6 34.5 40z" fill="' + a.shirt + '"/>' +
+        '<circle cx="20" cy="17" r="8.4" fill="' + a.skin + '"/>' +
+        hair +
+      '</svg>';
+    }
+    var AVATARS = [
+      {bg:'#3a2f45', skin:'#e6b892', hair:'#241a16', long:true,  shirt:'#6d5a8c'},
+      {bg:'#2c3a49', skin:'#f2c8a2', hair:'#3a2418', long:true,  shirt:'#4f6f8f'},
+      {bg:'#472c36', skin:'#d8a072', hair:'#1b1310', long:true,  shirt:'#8c5a6d'},
+      {bg:'#2b4438', skin:'#e6b892', hair:'#2a1d14', long:false, shirt:'#4f8f6f'},
+      {bg:'#35353f', skin:'#f2c8a2', hair:'#141010', long:false, shirt:'#5a6d8c'},
+      {bg:'#453e2c', skin:'#d8a072', hair:'#3a2a18', long:false, shirt:'#8c7a4f'}
+    ].map(function(a){ a.svg = avatarSVG(a); return a; });
+    var myAv = (typeof store.get('vav', -1) === 'number') ? store.get('vav', -1) : -1;
+
+    var pick = document.getElementById('vavPick');
+    function paintPick(){
+      var html = '<button type="button" class="vav-p' + (myAv < 0 ? ' on' : '') + '" data-a="-1" aria-label="الحرف الأول"><span class="vav vav-l">' +
+                 esc((cNm.value || '?').trim().charAt(0).toUpperCase() || '?') + '</span></button>';
+      AVATARS.forEach(function(a, i){
+        html += '<button type="button" class="vav-p' + (myAv === i ? ' on' : '') + '" data-a="' + i + '">' +
+                '<span class="vav">' + a.svg + '</span></button>';
+      });
+      pick.innerHTML = html;
+    }
+    pick.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-a]'); if(!b) return;
+      myAv = parseInt(b.getAttribute('data-a'), 10);
+      store.set('vav', myAv);
+      paintPick();
+    });
+    cNm.addEventListener('input', function(){ if(myAv < 0) paintPick(); });
+    paintPick();
     function paintStars(){
       [].forEach.call(rateS.querySelectorAll('button'), function(b){
         var n = parseInt(b.getAttribute('data-n'), 10);
@@ -944,14 +996,7 @@
     });
     paintStars();
 
-    function ava(name){
-      var n = String(name || '?').trim() || '?';
-      var h = 0;
-      for(var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
-      var hue = h % 360;
-      return '<span class="vav" style="background:hsl(' + hue + ',38%,26%);color:hsl(' + hue + ',72%,80%)">' +
-             esc(n.charAt(0).toUpperCase()) + '</span>';
-    }
+
     function reviews(){ var a = store.get('vreviews', []); return Array.isArray(a) ? a : []; }
     function saveReviews(a){ store.set('vreviews', a); }
     function paintReviews(){
@@ -961,7 +1006,7 @@
       cList.innerHTML = a.map(function(r, i){
         var st = r.stars ? new Array(r.stars + 1).join('&#9733;') : '';
         return '<div class="vcom-row">'+
-          ava(r.name)+
+          ava(r.name, r.av)+
           '<span class="vcom-b">'+
             '<span class="vcom-nm-t">'+esc(r.name || '')+(st ? ' <span class="vcom-st">'+st+'</span>' : '')+'</span>'+
             (r.text ? '<span class="vcom-x">'+esc(r.text)+'</span>' : '')+
@@ -992,7 +1037,7 @@
       }
       store.set('vname', nm);
       var a = reviews();
-      a.push({ name: nm, stars: stars, text: txt, at: Date.now() });
+      a.push({ name: nm, stars: stars, text: txt, av: myAv, at: Date.now() });
       saveReviews(a);
       cIn.value = ''; stars = 0; paintStars(); paintReviews();
     }
